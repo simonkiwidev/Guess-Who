@@ -8,7 +8,7 @@ const { chromium } = require("playwright");
 const jsQR = require("jsqr"), { PNG } = require("pngjs");
 
 const BASE = process.env.BASE ?? "http://localhost:8787";
-// The practice passcode from "npm run dev". Two-phone tests are skipped on a live site unless PASSCODE is given.
+// The practice passcode from "npm run dev". Photo pack and passcode tests are skipped on a live site unless PASSCODE is given.
 const PASSCODE = process.env.PASSCODE ?? (process.env.BASE ? null : "letmein");
 mkdirSync("screenshots", { recursive: true });
 const browser = await chromium.launch();
@@ -208,9 +208,6 @@ async function startRoom(page) {
   await page.locator("#menu-button").tap(); await settle(page);
   await button(page, "Link two phones").tap(); await settle(page);
   await button(page, "Start a room").tap();
-  await page.waitForSelector("#door[open]"); await settle(page);
-  await page.screenshot({ path: "screenshots/door.png" });
-  await passDoor(page);
   await page.waitForSelector("#invite[open]"); await settle(page);
   return page.locator("#invite-code").textContent();
 }
@@ -371,7 +368,8 @@ const linked = {
     await a.waitForSelector(".wrapper img"); await settle(a);
     await a.screenshot({ path: "screenshots/shelf-locked.png" });
     await a.locator(".wrapper").last().tap();
-    await a.waitForSelector("#door[open]"); await settle(a); await passDoor(a);
+    await a.waitForSelector("#door[open]"); await settle(a);
+    await a.screenshot({ path: "screenshots/door.png" }); await passDoor(a);
     // The practice server may already hold packs from an earlier run.
     await a.waitForFunction(() => document.querySelector("#naming[open]") || [...document.querySelectorAll(".wrapper b")].some((b) => b.textContent === "New pack"));
     await settle(a);
@@ -465,14 +463,18 @@ const linked = {
     const codes = await Promise.all(Array.from({ length: 12 }, (_, i) => knock(`no${i}`)));
     assert.equal(codes.filter((c) => c === 403).length, 8); assert.equal(codes.filter((c) => c === 429).length, 4);
     assert.equal(await knock(PASSCODE), 429);
-    assert.equal((await fetch(`${BASE}/api/rooms`, { method: "POST", headers, body: "{}" })).status, 401);
+    const begin = (packId) => fetch(`${BASE}/api/rooms`, { method: "POST", headers, body: JSON.stringify({ packId }) }).then((r) => r.status);
+    assert.equal(await begin("the-originals"), 200, "anyone can start a room");
+    assert.equal(await begin(`p-${"0".repeat(32)}`), 401, "but not with a photo pack");
+    const starts = await Promise.all(Array.from({ length: 62 }, () => begin("no-such-pack")));
+    assert.equal(starts.filter((c) => c === 429).length, 3);
     const look = () => fetch(`${BASE}/api/rooms/BBBB`, { headers }).then((r) => r.status);
     const looks = await Promise.all(Array.from({ length: 25 }, look));
     assert.equal(looks.filter((c) => c === 404).length, 20); assert.equal(looks.filter((c) => c === 429).length, 5);
     assert.equal((await fetch(`${BASE}/api/unlock`, { method: "POST", headers: { ...headers, Origin: "https://evil.example" }, body: "{}" })).status, 403);
   },
 };
-if (PASSCODE) Object.assign(tests, linked);
+for (const [name, test] of Object.entries(linked)) if (PASSCODE || name.startsWith("linked")) tests[name] = test;
 
 /** Everything on screen, nothing overlapping or clipped, names at least 11px. */
 async function fits(page, label) {

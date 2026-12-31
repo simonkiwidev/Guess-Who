@@ -21,14 +21,14 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 - Photo packs: `public/maker.html`, `js/maker.js`, `js/crop.js` make them; `worker/packs.js` keeps them (ids start `p-`) in free Durable Object storage. Not R2: it asks for a payment card. A room takes its own copy of the pack, so edits never upset a game.
 - Photos are of real people. Making and listing packs needs the passcode; photo addresses are long random ones, given out only by a pack or its room. Never commit real photos.
 - A phone must never be sent the other player's secret before the game ends.
-- Starting a room needs the passcode; joining needs only the link, QR code or 4 letters. Wrong tries at either are limited.
+- Anyone can play, start a room or join one with no passcode (the owner asked for this). Only photo packs need it: making, listing, editing, or starting a room with one. Rooms started and wrong tries are limited per address.
 - The passcode is the Cloudflare secret `PASSCODE`. The repo is public: never commit it. `npm run dev` uses a practice one.
 - Publishing: Cloudflare publishes `main`. Push a commit to `main` on its own first: pushing it to another branch at the same moment can leave `main` unbuilt. Preview builds of other branches fail if they add a Durable Object migration.
 - Test: `npm run dev`, then `npm test` in a second terminal. It needs Playwright and saves pictures in `screenshots/`. Look at them.
 
 ## Stages
 1. **Done:** one phone each, not linked; players talk.
-2. **Done:** link two phones by QR code or room code, using Cloudflare only (free Durable Objects), with a passcode.
+2. **Done:** link two phones by QR code or room code, using Cloudflare only (free Durable Objects), no passcode to play.
 3. **Done:** pack maker with photos.
 4. Superfan mode.
 

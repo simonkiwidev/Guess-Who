@@ -15,6 +15,7 @@ const CODE_LENGTH = 4;
 // Wrong tries allowed from one address in 15 minutes.
 const PASSCODE_TRIES = 8;
 const ROOM_TRIES = 20;
+const ROOM_STARTS = 60;            // rooms one address may start in 15 minutes
 
 const tidy = (passcode) => String(passcode ?? "").trim().toLowerCase();
 
@@ -31,6 +32,7 @@ function same(a, b) {
 }
 
 async function isUnlocked(request, env) {
+  if (!tidy(env.PASSCODE)) return false;
   const cookie = (request.headers.get("Cookie") ?? "").split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
   return Boolean(cookie) && same(cookie.slice(COOKIE.length + 1), await pass(env.PASSCODE));
 }
@@ -55,7 +57,11 @@ async function makeRoom(request, env, url) {
   const { packId } = await request.json().catch(() => ({})) ?? {};
   if (typeof packId !== "string" || !/^[a-z0-9-]{1,60}$/.test(packId)) return reply(400, { error: "bad-request" });
   let pack, copy = null;
-  if (isPhotoPack(packId)) {
+  const photos = isPhotoPack(packId);
+  if (photos && !(await isUnlocked(request, env))) return reply(401, { error: "locked" });
+  // Anyone may start a room, so stop one address starting them endlessly.
+  if ((await env.DOORS.getByName(`start ${doorName(request)}`).knock(false, ROOM_STARTS)) === "locked") return reply(429, { error: "too-many" });
+  if (photos) {
     pack = copy = await env.PACKS.getByName(packId).read();
     if (!pack) return reply(404, { error: "no-pack" });
     if (!pack.ready) return reply(409, { error: "not-ready" });
@@ -83,14 +89,14 @@ export default {
     // Photo addresses are long random ones that only a pack or its room gives out.
     if (request.method === "GET" && url.pathname.startsWith("/api/photos/")) return showPhoto(url, env);
 
-    // Starting a room and everything to do with making packs needs the passcode.
+    // Anyone can play. Only photo packs need the passcode.
+    if (request.method === "POST" && url.pathname === "/api/rooms") return makeRoom(request, env, url);
     const isPacks = /^\/api\/packs(\/|$)/.test(url.pathname);
     if (request.method !== "GET" || isPacks) {
       if (!tidy(env.PASSCODE)) return reply(503, { error: "not-set-up" });
       if (request.method === "POST" && url.pathname === "/api/unlock") return unlock(request, env);
       if (!(await isUnlocked(request, env))) return reply(401, { error: "locked" });
       if (isPacks) return photoPacks(request, env, url);
-      if (request.method === "POST" && url.pathname === "/api/rooms") return makeRoom(request, env, url);
       return reply(404, { error: "not-found" });
     }
 
