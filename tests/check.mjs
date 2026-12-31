@@ -1,6 +1,7 @@
 // Plays the game in a phone-sized browser. Start "npm run dev" first, then "npm test".
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -359,6 +360,103 @@ const linked = {
     const { a, b } = await pair(390, 844, { setup: () => Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }) });
     await card(a, 0).tap(); await heard(b, "they have 23 left");
     await finish(a, b);
+  },
+  async "packs: make one from photos, name, edit, play linked, delete"() {
+    const portrait = (n) => fileURLToPath(new URL(`../public/packs/the-originals/${n}.webp`, import.meta.url));
+    const tall = fileURLToPath(new URL("../public/art/background.webp", import.meta.url));
+    const files = ["walter", "marisol", "dante", "judith", "marcus", "rosie", "omar", "simone", "alfie", "freya", "mateo"].map(portrait);
+    const a = await phone(360, 640);
+    a.problems.length = 0;
+    await a.locator("#menu-button").tap(); await settle(a); await button(a, "Packs").tap();
+    await a.waitForSelector(".wrapper img"); await settle(a);
+    await a.screenshot({ path: "screenshots/shelf-locked.png" });
+    await a.locator(".wrapper").last().tap();
+    await a.waitForSelector("#door[open]"); await settle(a); await passDoor(a);
+    // The practice server may already hold packs from an earlier run.
+    await a.waitForFunction(() => document.querySelector("#naming[open]") || [...document.querySelectorAll(".wrapper b")].some((b) => b.textContent === "New pack"));
+    await settle(a);
+    if (!(await a.locator("#naming").isVisible())) { await a.locator(".wrapper").last().tap(); await a.waitForSelector("#naming[open]"); await settle(a); }
+    const title = `Test ${Math.random().toString(36).slice(2, 8)}`;
+    await a.locator("#pack-name").fill(title); await a.screenshot({ path: "screenshots/naming.png" });
+    await button(a, "Save").tap(); await a.waitForSelector(".slot"); await settle(a);
+    assert.equal(await a.locator(".slot").count(), 12);
+    await a.screenshot({ path: "screenshots/editor-empty.png" });
+    await a.locator("#many-photos").setInputFiles([...files, tall]);
+    await a.waitForSelector("#card[open]"); await settle(a);
+    assert.equal(await a.locator("#edit-grid .card").count(), 12);
+    const ink = () => a.locator("#crop").evaluate((c) => c.toDataURL().length + c.toDataURL().slice(3000, 3400));
+    const before = await ink();
+    const box = await a.locator("#crop").boundingBox();
+    await a.locator("#zoom").fill("2"); await a.mouse.move(box.x + 80, box.y + 80); await a.mouse.down(); await a.mouse.move(box.x + 40, box.y + 30); await a.mouse.up();
+    assert.notEqual(await ink(), before);
+    await a.locator("#card-facts").fill("Bald on top\nLoves fishing");
+    await a.locator("#card-save").tap();
+    await a.locator("#card-problem").filter({ hasText: "Type a name" }).waitFor();
+    const names = ["Christopher", "Bo", "Ann", "Dev", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jo", "Kit", "Lou"];
+    await a.locator("#card-name").fill(names[0]); await a.screenshot({ path: "screenshots/card.png" });
+    for (const [i, name] of names.entries()) {
+      if (i === 1) { await a.locator("#card-name").fill("christopher"); await a.locator("#card-save").tap(); await a.locator("#card-problem").filter({ hasText: "Another card" }).waitFor(); }
+      await a.locator("#card-name").fill(name); await a.locator("#card-save").tap();
+      await a.waitForFunction((n) => document.querySelectorAll("#edit-grid .name")[n[0]].textContent === n[1], [i, name]);
+      await settle(a);
+    }
+    assert.match(await a.locator("#edit-line").textContent(), /^Ready to play\. Add 4 more/);
+    await a.screenshot({ path: "screenshots/editor.png" });
+    // One card more is not a playable number; removing it is.
+    await a.locator("#many-photos").setInputFiles([portrait("zara")]);
+    await a.waitForSelector("#card[open]"); await settle(a);
+    await a.locator("#card-name").fill("Max"); await a.locator("#card-save").tap();
+    await a.locator("#edit-line").filter({ hasText: "13 cards. Add 3 or remove 1 to play." }).waitFor(); await settle(a);
+    await a.locator("#play").tap(); await a.waitForSelector("#notice[open]"); await settle(a); await button(a, "OK").tap();
+    await a.locator("#edit-grid .card").last().tap(); await settle(a); await button(a, "Remove").tap();
+    await a.locator("#edit-line").filter({ hasText: "Ready to play" }).waitFor();
+    const zoomed = await a.locator("#edit-grid img").first().evaluate((i) => i.src);
+    await a.locator("#to-shelf").tap(); await a.locator(".wrapper").filter({ hasText: title }).waitFor(); await settle(a);
+    await a.screenshot({ path: "screenshots/shelf.png" });
+    await a.locator(".wrapper").filter({ hasText: title }).tap(); await settle(a); await a.screenshot({ path: "screenshots/pack.png" });
+    await a.locator("#pack .plate").tap();
+    await a.waitForSelector("#guess-button"); await a.waitForSelector(".grid .card .name");
+    assert.equal(await count(a), "12 left"); await fits(a, "photo pack");
+    await a.reload(); await a.waitForSelector(".grid .card .name"); assert.equal(await count(a), "12 left");
+    await hold(a, card(a, 0)); assert.match(await a.locator("#look").innerText(), /Christopher[\s\S]*Bald on top[\s\S]*Loves fishing/);
+    await a.touchscreen.tap(20, 620);
+    // A friend with no passcode sees the same pack through the room.
+    await a.locator("#menu-button").tap(); await settle(a); await button(a, "Link two phones").tap(); await settle(a);
+    assert.equal(await a.locator("#two-pack").textContent(), title);
+    await button(a, "Start a room").tap(); await a.waitForSelector("#invite[open]");
+    const code = await a.locator("#invite-code").textContent();
+    const b = await phone(360, 640); await b.goto(`${BASE}/?room=${code}`);
+    await heard(b, "they have 12 left"); await heard(a, "they have 12 left");
+    assert.deepEqual(await b.locator(".grid .name").allTextContents(), names);
+    await b.waitForFunction(() => [...document.querySelectorAll(".grid img")].every((i) => i.complete && i.naturalWidth === 288));
+    await fits(b, "photo pack, linked"); await b.screenshot({ path: "screenshots/pack-linked.png" });
+    assert.equal(await b.evaluate(() => fetch("/api/packs").then((r) => r.status)), 401);
+    await guessCard(a, await secretOf(b)); await b.locator("#win-title").filter({ hasText: "They got it!" }).waitFor(); await settle(b);
+    await button(b, "Leave room").tap(); await b.locator(".grid .name").filter({ hasText: "Walter" }).waitFor();
+    assert.equal(await count(b), "24 left");
+    // Deleting removes the photos and the game falls back to the built-in pack.
+    await a.locator("#notice[open], #win[open]").first().waitFor(); await a.goto(`${BASE}/maker`);
+    await a.locator(".wrapper").filter({ hasText: title }).tap(); await settle(a); await button(a, "Delete pack").tap(); await settle(a);
+    await a.screenshot({ path: "screenshots/delete.png" });
+    await button(a, "Yes, delete").tap(); await a.locator(".wrapper").filter({ hasText: title }).waitFor({ state: "detached" });
+    assert.equal((await fetch(zoomed)).status, 404);
+    a.problems = a.problems.filter((p) => !network.test(p)); b.problems = b.problems.filter((p) => !network.test(p));
+    await finish(a, b);
+  },
+  async "packs: the server refuses strangers and bad files"() {
+    const page = await phone(390, 844);
+    const tries = await page.evaluate(async (passcode) => {
+      const post = (path, body) => fetch(`/api/${path}`, { method: "POST", body: body instanceof FormData ? body : JSON.stringify(body) });
+      const out = [(await post("packs", { name: "x" })).status, (await fetch(`/api/packs/p-${"0".repeat(32)}`, { method: "DELETE" })).status];
+      await post("unlock", { passcode });
+      const pack = await (await post("packs", { name: "x" })).json();
+      const form = new FormData(); for (const k of ["big", "small"]) form.set(k, new File(["<svg onload=alert(1)>"], "a.jpg", { type: "image/jpeg" }));
+      out.push((await post(`packs/${pack.id}/cards`, form)).status, (await post("rooms", { packId: pack.id })).status, (await fetch(`/api/packs/p-${"0".repeat(32)}`)).status);
+      out.push((await post(`packs/${pack.id}`, { name: " " })).status, (await fetch(`/api/packs/${pack.id}`, { method: "DELETE" })).status, (await fetch(`/api/packs/${pack.id}`)).status);
+      return out;
+    }, PASSCODE);
+    assert.deepEqual(tries, [401, 401, 400, 409, 404, 400, 200, 404]);
+    await page.context().close();
   },
   async "door: wrong passcodes are refused, then locked out"() {
     const headers = { "Content-Type": "application/json", "CF-Connecting-IP": `10.9.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}` };

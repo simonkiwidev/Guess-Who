@@ -17,13 +17,17 @@ export class Room extends DurableObject {
     ctx.blockConcurrencyWhile(async () => { this.room = (await ctx.storage.get("room")) ?? null; });
   }
 
-  async create(code, packId, ids) {
+  /** `pack` is a copy of a photo pack, so editing it cannot upset a game being played. */
+  async create(code, packId, ids, pack) {
     if (this.room) return false;
     this.room = { code, packId, ids, round: 0, seats: [emptySeat(), emptySeat()], keepUntil: 0 };
     this.deal();
+    if (pack) await this.ctx.storage.put("pack", pack);
     await this.keep();
     return true;
   }
+
+  async pack() { return (await this.ctx.storage.get("pack")) ?? null; }
 
   exists() { return Boolean(this.room); }
 

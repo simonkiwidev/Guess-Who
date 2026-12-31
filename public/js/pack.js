@@ -1,11 +1,23 @@
-// Loads a pack of characters: packs/<id>/pack.json, with its pictures beside it.
+// Loads a pack of characters. Built-in packs are files; photo packs come from the server.
 export const DEFAULT_PACK = "the-originals";
+export const PACK_SIZES = [12, 16, 24];
+export const isPhotoPack = (id) => /^p-[0-9a-f]{32}$/.test(id);
 
-export async function loadPack(id) {
+async function read(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw Object.assign(new Error(`${path}: ${response.status}`), { gone: [401, 404].includes(response.status) });
+  return response.json();
+}
+
+/** In a room, a photo pack is the room's own copy, so both phones always match. */
+export async function loadPack(id, roomCode) {
+  if (isPhotoPack(id)) {
+    const pack = await read(roomCode ? `/api/rooms/${roomCode}/pack` : `/api/packs/${id}`);
+    if (!pack.ready) throw Object.assign(new Error("Pack is not finished"), { gone: true });
+    return { ...pack, roomCode };
+  }
   const base = `/packs/${encodeURIComponent(id)}/`;
-  const response = await fetch(`${base}pack.json`);
-  if (!response.ok) throw new Error(`Pack ${id}: ${response.status}`);
-  const pack = await response.json();
+  const pack = await read(`${base}pack.json`);
   for (const c of pack.characters) {
     c.image = base + c.image;
     c.thumb = c.thumb ? base + c.thumb : c.image;

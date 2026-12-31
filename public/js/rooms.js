@@ -1,6 +1,7 @@
-// Getting in and out of a room: passcode, room codes, QR links and the live line.
-import { unlock, makeRoom, findRoom } from "./api.js";
+// Getting in and out of a room: room codes, QR links and the live line.
+import { makeRoom, findRoom } from "./api.js";
 import { connect } from "./link.js";
+import { createDoor } from "./passcode.js";
 import { open, close, isOpen, notice } from "./dialogs.js";
 import { qrPicture } from "./qr.js";
 
@@ -12,65 +13,40 @@ const PROBLEMS = {
   "not-set-up": ["Not ready yet", "The passcode has not been set in Cloudflare yet."],
   "no-room": ["Room closed", "That room is not open any more. Start a new one."],
   "too-many": ["Too many tries", "Wait 15 minutes, then try the room code again."],
+  "no-pack": ["Pack not found", "That pack has been deleted. Choose another in the menu, under Packs."],
+  "not-ready": ["Pack not finished", "Every card needs a photo and a name first."],
   full: ["Room full", "Two phones are already in that room."],
 };
 
 export function createRooms({ packId, hello, onNews, onStarted, onOffline, onClosed }) {
   let line = null;
-  let afterDoor = null;            // what to carry on with once the passcode is right
   let news = Promise.resolve();    // keeps updates in order
 
   function explain(reason) {
     notice(...(PROBLEMS[reason] ?? ["Something went wrong", "Please try again."]));
   }
 
-  /** Runs a step, asking for the passcode first if this phone has not given it. */
-  async function pastDoor(step) {
-    try { await step(); } catch (e) {
-      if (e.message !== "locked") return explain(e.message);
-      afterDoor = step;
-      $("door-code").value = "";
-      $("door-problem").textContent = "";
-      open("door");
-    }
-  }
+  const pastDoor = createDoor(explain);
 
   function enter(code, onFirst) {
     line?.stop();
     const mine = connect(code, {
       hello: () => hello(code),
       onMessage: (data) => {
-        news = news.then(() => line === mine && onNews(code, data)).then(() => { onFirst?.(); onFirst = null; }).catch(console.error);
+        news = news.then(() => line === mine && onNews(code, data)).then(() => { onFirst?.(); onFirst = null; }).catch((error) => {
+          console.error(error); // the room's pack would not load
+          if (line === mine) { mine.stop(); line = null; explain("offline"); }
+        });
       },
       onOffline,
-      onEnd: (reason) => {
+      onEnd: async (reason) => {
         line = null;
-        onClosed();
+        await onClosed();
         explain(reason);
       },
     });
     line = mine;
   }
-
-  $("door-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const problem = $("door-problem");
-    problem.textContent = "";
-    try {
-      await unlock($("door-code").value);
-    } catch (error) {
-      problem.textContent = {
-        "wrong-passcode": "That is not the passcode. Try again.",
-        "too-many": "Too many tries. Wait 15 minutes.",
-        offline: "No connection. Try again.",
-      }[error.message] ?? "Something went wrong. Try again.";
-      return;
-    }
-    close("door");
-    const step = afterDoor;
-    afterDoor = null;
-    if (step) pastDoor(step);
-  });
 
   const joinCode = $("join-code");
   joinCode.addEventListener("input", () => { joinCode.value = joinCode.value.toUpperCase().replace(/[^A-Z]/g, ""); });

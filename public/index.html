@@ -70,6 +70,7 @@
     <button class="print solid" data-do="ask-new" type="button">New Game</button>
     <button class="print solid solo-only" data-do="two" type="button">Link two phones</button>
     <button class="print solid room-only" data-do="invite" type="button">Show room code</button>
+    <button class="print solid solo-only" data-do="packs" type="button">Packs</button>
     <button class="print solid" data-do="how" type="button">How to Play</button>
     <button class="print room-only" data-do="ask-leave" type="button">Leave room</button>
     <button class="print" data-do="close" type="button">Close</button>
@@ -103,6 +104,7 @@
   <dialog class="stock" id="two" aria-labelledby="two-title">
     <h2 id="two-title">Link two phones</h2>
     <p>Start a room, then send your friend the link. They need no passcode.</p>
+    <p>Pack: <b id="two-pack"></b></p>
     <button class="print solid" data-do="start-room" type="button">Start a room</button>
     <button class="print solid" data-do="join" type="button">Type a room code</button>
     <button class="print" data-do="close" type="button">Cancel</button>
@@ -112,7 +114,7 @@
     <form id="join-form">
       <h2 id="join-title">Room code</h2>
       <label for="join-code">The 4 letters on the other phone</label>
-      <input class="letters" id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-problem">
+      <input class="letters" id="join-code" data-focus maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-problem">
       <p class="wrong" id="join-problem" role="alert"></p>
       <button class="print solid" type="submit">Join</button>
       <button class="print" data-do="close" type="button">Cancel</button>
@@ -123,7 +125,7 @@
     <form id="door-form">
       <h2 id="door-title">Passcode</h2>
       <label for="door-code">Needed once on this phone to start rooms</label>
-      <input id="door-code" name="passcode" type="password" maxlength="100" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="door-problem">
+      <input id="door-code" data-focus name="passcode" type="password" maxlength="100" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="door-problem">
       <p class="wrong" id="door-problem" role="alert"></p>
       <button class="print solid" type="submit">Continue</button>
       <button class="print" data-do="close" type="button">Cancel</button>

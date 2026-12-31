@@ -106,7 +106,9 @@ def parts():
 
 
 def wrapper():
-    webp(Image.fromarray(trim(unblue(load("pack-wrapper")))), OUT / "art/pack-wrapper.webp", 86)
+    full = Image.fromarray(trim(unblue(load("pack-wrapper"))))
+    webp(full, OUT / "art/pack-wrapper.webp", 86)
+    webp(full.resize((480, round(480 * full.height / full.width)), Image.LANCZOS), OUT / "art/pack-wrapper-small.webp", 84)
 
 
 def icons():

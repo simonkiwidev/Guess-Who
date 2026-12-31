@@ -15,7 +15,7 @@ export function setUpDialogs(actions) {
       dialog.close();
       actions[action]?.();
     });
-    dialog.addEventListener("contextmenu", (e) => { if (e.target.tagName !== "INPUT") e.preventDefault(); });
+    dialog.addEventListener("contextmenu", (e) => { if (!e.target.matches("input, textarea")) e.preventDefault(); });
     dialog.addEventListener("keydown", (e) => {
       if (dialog.id === "look" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dialog.close(); }
     });
@@ -27,7 +27,7 @@ export function open(id) {
   if (dialog.open) return;
   guard();
   dialog.showModal();
-  (dialog.querySelector("input") ?? dialog).focus();
+  (dialog.querySelector("[data-focus]") ?? dialog).focus();
 }
 
 export const isOpen = (id) => document.getElementById(id).open;

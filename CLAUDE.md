@@ -9,7 +9,7 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 - **Look:** vintage sports trading cards in navy, cream, muted red and antique gold. All colours, fonts and spacing are variables in `public/css/theme.css`. No purple gradients, neon, glassy panels or generic rounded app cards. Pop-ups look like printed card stock. All text is real text, never part of an image.
 - **Colour blindness:** the owner is colour blind. Never show anything by colour alone. Use shape, pattern, words and strong light/dark contrast.
 - **Animation:** the card turn is one clean 3D turn of about 300ms: no bounce, wobble or flicker. Animate only transform and opacity. Reduced motion swaps instantly. No animation is better than a sloppy one.
-- **Layout:** everything fits one phone screen with no scrolling, with browser toolbars showing. Names at least 11px. Never stretch art out of proportion.
+- **Layout:** everything fits one phone screen with no scrolling, with browser toolbars showing. Names at least 11px. Only the Packs shelf may scroll. Never stretch art out of proportion.
 - **Art:** never edit or publish `art-source/`. Never draw replacement art; ask the owner. `tools/cut-art.py` cuts it into `public/`.
 
 ## Where things are
@@ -18,6 +18,8 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 - `public/js/game.js` rules, `main.js` screen, `press.js` tap and hold, `dialogs.js` pop-ups, `storage.js` saving, `pack.js` loading.
 - `worker/` is the server: `index.js` passcode and routes, `room.js` one linked game (deals secrets, judges guesses), `door.js` counts wrong passcodes. Rooms close after a day without play.
 - `public/js/rooms.js` joins and leaves rooms, `link.js` keeps the connection alive, `qr.js` draws the code.
+- Photo packs: `public/maker.html`, `js/maker.js`, `js/crop.js` make them; `worker/packs.js` keeps them (ids start `p-`) in free Durable Object storage. Not R2: it asks for a payment card. A room takes its own copy of the pack, so edits never upset a game.
+- Photos are of real people. Making and listing packs needs the passcode; photo addresses are long random ones, given out only by a pack or its room. Never commit real photos.
 - A phone must never be sent the other player's secret before the game ends.
 - Starting a room needs the passcode; joining needs only the link, QR code or 4 letters. Wrong tries at either are limited.
 - The passcode is the Cloudflare secret `PASSCODE`. The repo is public: never commit it. `npm run dev` uses a practice one.
@@ -27,7 +29,7 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 ## Stages
 1. **Done:** one phone each, not linked; players talk.
 2. **Done:** link two phones by QR code or room code, using Cloudflare only (free Durable Objects), with a passcode.
-3. Pack maker with photos.
+3. **Done:** pack maker with photos.
 4. Superfan mode.
 
-`public/art/pack-wrapper.webp` and `card-back-square.webp` are cut and ready but not used yet.
+`public/art/card-back-square.webp` is cut and ready but not used yet.

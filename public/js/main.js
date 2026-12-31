@@ -1,7 +1,7 @@
 // Puts the game on screen. It is either solo (this phone only) or in a room with another phone.
 import { newGame, restoreGame, toggleCard, isDown, cardsLeft, underWay } from "./game.js";
 import { loadSolo, saveSolo, loadRoom, saveRoom } from "./storage.js";
-import { loadPack, layoutFor, DEFAULT_PACK } from "./pack.js";
+import { loadPack, layoutFor, isPhotoPack, DEFAULT_PACK } from "./pack.js";
 import { onPress } from "./press.js";
 import { createCard, largeCard, el } from "./cards.js";
 import { setUpDialogs, open, close, closeAll, isOpen, notice, guard } from "./dialogs.js";
@@ -115,7 +115,7 @@ function showInvite() {
 
 /** The room is the judge: this shows whatever it last said. */
 async function roomNews(code, news) {
-  if (news.packId !== pack.id) usePack(await loadPack(news.packId));
+  if (news.packId !== pack.id || (isPhotoPack(news.packId) && pack.roomCode !== code)) usePack(await loadPack(news.packId, code));
   const fresh = !room || room.code !== code || room.round !== news.round;
   const wasWaiting = Boolean(room) && !room.them?.joined;
   room = { code, token: news.token, round: news.round, them: news.them, result: news.result, online: true };
@@ -145,11 +145,13 @@ async function roomNews(code, news) {
   }
 }
 
-function backToSolo() {
+async function backToSolo() {
   room = null;
   saveRoom(null);
   closeAll();
   choosing = false;
+  const packId = loadSolo()?.packId ?? DEFAULT_PACK;
+  if (packId !== pack.id || pack.roomCode) usePack(await loadPack(packId).catch(() => loadPack(DEFAULT_PACK)).catch(() => pack));
   game = restoreGame(loadSolo(), pack) ?? newGame(pack);
   update();
   if (game.won) showEnd();
@@ -161,7 +163,7 @@ const rooms = createRooms({
   onNews: roomNews,
   onStarted: showInvite,
   onOffline: () => { if (room) { room.online = false; render(); } },
-  onClosed: () => { if (room) backToSolo(); },
+  onClosed: async () => { if (room) await backToSolo(); },
 });
 
 /* ---------- buttons ---------- */
@@ -175,7 +177,8 @@ const actions = {
   check: () => {
     if (!tellRoom({ type: "guess", id: guessed.id })) notice("No connection", "Your guess was not sent. Try again in a moment.");
   },
-  two: () => open("two"),
+  two: () => { $("two-pack").textContent = pack.name; open("two"); },
+  packs: () => { location.href = "/maker"; },
   "start-room": () => rooms.start(),
   join: () => rooms.askForCode(),
   invite: showInvite,
@@ -214,11 +217,13 @@ function buildSecret() {
 }
 
 async function begin() {
+  const chosen = new URLSearchParams(location.search).get("pack");   // from the Packs page
   const link = rooms.codeFromLink();
   let savedRoom = loadRoom();
-  const saved = savedRoom ? savedRoom.game : loadSolo();
+  const wanted = (savedRoom ? savedRoom.game?.packId : chosen ?? loadSolo()?.packId) ?? DEFAULT_PACK;
   try {
-    usePack(await loadPack(saved?.packId ?? DEFAULT_PACK).catch(() => loadPack(DEFAULT_PACK)));
+    // A pack that has been deleted falls back to the built-in one; a lost signal does not.
+    usePack(await loadPack(wanted, savedRoom?.code).catch((e) => { if (e.gone) return loadPack(DEFAULT_PACK); throw e; }));
   } catch {
     const again = el("button", { type: "button", className: "print", textContent: "Try again" });
     again.addEventListener("click", () => location.reload());
@@ -232,7 +237,7 @@ async function begin() {
     room = { code, token, round, them: { joined: true, here: false, left: 0 }, result: null, online: false };
     game = roomGame;
   } else {
-    game = restoreGame(loadSolo(), pack) ?? newGame(pack);
+    game = (chosen ? null : restoreGame(loadSolo(), pack)) ?? newGame(pack);
   }
   buildSecret();
   setUpDialogs(actions);

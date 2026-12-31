@@ -6,14 +6,20 @@
   "workers_dev": true,
   // Only the public folder is published. art-source, tools and tests never are.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  // One Room per linked game, one Door per visitor address (counts wrong passcodes).
+  // One Room per linked game, one Door per visitor address (counts wrong passcodes),
+  // one PackBox per photo pack, and a single Shelf that lists the packs.
   // "sqlite" is the kind included in the free plan. Never edit an old migration; add a new one.
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "Room" },
-      { "name": "DOORS", "class_name": "Door" }
+      { "name": "DOORS", "class_name": "Door" },
+      { "name": "PACKS", "class_name": "PackBox" },
+      { "name": "SHELF", "class_name": "Shelf" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Door"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room", "Door"] },
+    { "tag": "v2", "new_sqlite_classes": ["PackBox", "Shelf"] }
+  ]
   // The passcode is a secret called PASSCODE, set in the Cloudflare dashboard. Never write it here.
 }

@@ -78,8 +78,8 @@ h1 { flex: 1; font: 400 23px/1 var(--slab); text-transform: uppercase; white-spa
 }
 .front img { width: 100%; aspect-ratio: 1; outline: 1px solid var(--navy-ink); outline-offset: -1px; }
 .name {
-  flex: 1; display: grid; place-items: center; min-height: 0; white-space: nowrap;
-  color: var(--navy-ink); font-weight: 700; font-size: max(11px, calc(var(--w) * .16)); line-height: 1;
+  margin: auto 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--navy-ink); font-weight: 700; font-size: max(11px, calc(var(--w) * .16)); line-height: 1.2;
 }
 .back { transform: rotateY(180deg); background: url("/art/card-back.webp") 0 0 / 100% 100%; }
 
@@ -162,6 +162,8 @@ dialog::backdrop { background: var(--shade); }
 .look img { width: 100%; aspect-ratio: 1; border: 2px solid var(--navy-ink); background-size: cover; }
 .look h2 { margin: 12px 0 8px; font: 400 32px/1 var(--slab); text-align: center; }
 .look ul { list-style: none; padding: 8px 0 0; border-top: 2px solid var(--navy-ink); text-align: center; }
+.look ul:empty { display: none; }
+.look h2 { overflow-wrap: anywhere; }
 .look p { color: var(--cream); }
 
 .problem { grid-column: 1 / -1; align-self: center; justify-self: center; padding: 20px; text-align: center; max-width: 300px; }

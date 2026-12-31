@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Packs - Guess Who</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#0c1e2a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Guess Who">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/game.css">
+  <link rel="stylesheet" href="/css/maker.css">
+  <script type="module" src="/js/maker.js"></script>
+</head>
+<body>
+  <div class="app" id="shelf-view">
+    <i class="foil foil-tl"></i><i class="foil foil-tr"></i>
+    <header class="top"><h1>Packs</h1><button class="back-button" id="to-game" type="button">Back</button></header>
+    <main class="shelf" id="shelf"></main>
+  </div>
+
+  <div class="app" id="edit-view" hidden>
+    <i class="foil foil-tl"></i><i class="foil foil-tr"></i><i class="foil foil-bl"></i><i class="foil foil-br"></i>
+    <header class="top"><h1 id="edit-name"></h1><button class="back-button" id="to-shelf" type="button">Back</button></header>
+    <main class="board"><div class="grid" id="edit-grid"></div></main>
+    <p class="room-line" id="edit-line" role="status"></p>
+    <footer class="bar edit-bar">
+      <button class="print on-dark" id="add-photos" type="button">Add photos</button>
+      <button class="plate" id="play" type="button">Play</button>
+    </footer>
+  </div>
+
+  <input id="many-photos" type="file" accept="image/*" multiple hidden>
+  <input id="one-photo" type="file" accept="image/*" hidden>
+
+  <dialog class="stock" id="pack" aria-labelledby="pack-title">
+    <h2 id="pack-title"></h2>
+    <p id="pack-count"></p>
+    <button class="plate" data-do="play" type="button">Play</button>
+    <div class="own" id="pack-own">
+      <button class="print solid" data-do="edit" type="button">Edit cards</button>
+      <button class="print" data-do="rename" type="button">Rename</button>
+      <button class="print" data-do="ask-delete" type="button">Delete pack</button>
+    </div>
+    <button class="print" data-do="close" type="button">Close</button>
+  </dialog>
+
+  <dialog class="stock" id="naming" aria-labelledby="naming-title">
+    <form id="naming-form">
+      <h2 id="naming-title"></h2>
+      <label for="pack-name">Name the pack, such as Family</label>
+      <input id="pack-name" data-focus maxlength="24" autocomplete="off" enterkeyhint="done" aria-describedby="naming-problem">
+      <p class="wrong" id="naming-problem" role="alert"></p>
+      <button class="print solid" type="submit">Save</button>
+      <button class="print" data-do="close" type="button">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog class="stock" id="card" aria-label="Edit card">
+    <form id="card-form">
+      <canvas class="crop" id="crop" aria-label="Photo. Drag to move it, pinch or use the slider to zoom."></canvas>
+      <label class="zoom"><span>Zoom</span><input id="zoom" type="range"></label>
+      <input id="card-name" maxlength="12" placeholder="Name" aria-label="Name" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-describedby="card-problem">
+      <textarea id="card-facts" rows="2" maxlength="170" placeholder="Facts, one per line (optional)" aria-label="Facts, one per line, optional"></textarea>
+      <p class="wrong" id="card-problem" role="alert"></p>
+      <button class="print solid" id="card-save" type="submit">Save</button>
+      <div class="row">
+        <button class="print small" id="card-photo" type="button">New photo</button>
+        <button class="print small" data-do="remove-card" type="button">Remove</button>
+        <button class="print small" data-do="close" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="stock" id="ask-delete" aria-labelledby="delete-title">
+    <h2 id="delete-title"></h2>
+    <p>Its cards and photos are removed for good.</p>
+    <button class="print solid" data-do="delete" type="button">Yes, delete</button>
+    <button class="print" data-do="close" type="button">Keep it</button>
+  </dialog>
+
+  <dialog class="stock" id="ask-play" aria-labelledby="play-title">
+    <h2 id="play-title">Start again?</h2>
+    <p>You have a game under way. Playing this pack starts a new one.</p>
+    <button class="print solid" data-do="play-now" type="button">Yes, new game</button>
+    <button class="print" data-do="close" type="button">Go back</button>
+  </dialog>
+
+  <dialog class="stock" id="door" aria-labelledby="door-title">
+    <form id="door-form">
+      <h2 id="door-title">Passcode</h2>
+      <label for="door-code">Needed once on this phone to make packs</label>
+      <input id="door-code" data-focus name="passcode" type="password" maxlength="100" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="door-problem">
+      <p class="wrong" id="door-problem" role="alert"></p>
+      <button class="print solid" type="submit">Continue</button>
+      <button class="print" data-do="close" type="button">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog class="stock" id="notice" aria-labelledby="notice-title">
+    <h2 id="notice-title"></h2>
+    <p id="notice-text"></p>
+    <button class="print" data-do="close" type="button">OK</button>
+  </dialog>
+</body>
+</html>
