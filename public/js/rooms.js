@@ -12,7 +12,7 @@ const PROBLEMS = {
   offline: ["No connection", "Check this phone is online, then try again."],
   "not-set-up": ["Not ready yet", "The passcode has not been set in Cloudflare yet."],
   "no-room": ["Room closed", "That room is not open any more. Start a new one."],
-  "too-many": ["Too many tries", "Wait 15 minutes, then try the room code again."],
+  "too-many": ["Too many tries", "Wait 15 minutes, then try again."],
   "no-pack": ["Pack not found", "That pack has been deleted. Choose another in the menu, under Packs."],
   "not-ready": ["Pack not finished", "Every card needs a photo and a name first."],
   full: ["Room full", "Two phones are already in that room."],
