@@ -78,8 +78,9 @@ h1 { flex: 1; font: 400 23px/1 var(--slab); text-transform: uppercase; white-spa
 }
 .front img { width: 100%; aspect-ratio: 1; outline: 1px solid var(--navy-ink); outline-offset: -1px; }
 .name {
-  margin: auto 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin: auto calc(var(--w) * var(--card-edge) * -.7); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   color: var(--navy-ink); font-weight: 700; font-size: max(11px, calc(var(--w) * .16)); line-height: 1.2;
+  letter-spacing: min(0px, calc((var(--w) - 70px) * .04)); /* only tightens on the smallest cards */
 }
 .back { transform: rotateY(180deg); background: url("/art/card-back.webp") 0 0 / 100% 100%; }
 

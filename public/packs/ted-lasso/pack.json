@@ -1,0 +1,236 @@
+{
+  "id": "ted-lasso",
+  "name": "Ted Lasso",
+  "characters": [
+    {
+      "id": "ted",
+      "name": "Ted Lasso",
+      "image": "ted.webp",
+      "thumb": "ted-small.webp",
+      "facts": [
+        "Head coach",
+        "American"
+      ]
+    },
+    {
+      "id": "beard",
+      "name": "Coach Beard",
+      "image": "beard.webp",
+      "thumb": "beard-small.webp",
+      "facts": [
+        "Assistant coach",
+        "American"
+      ]
+    },
+    {
+      "id": "rebecca",
+      "name": "Rebecca",
+      "image": "rebecca.webp",
+      "thumb": "rebecca-small.webp",
+      "facts": [
+        "Club owner"
+      ]
+    },
+    {
+      "id": "keeley",
+      "name": "Keeley",
+      "image": "keeley.webp",
+      "thumb": "keeley-small.webp",
+      "facts": [
+        "Model turned PR boss"
+      ]
+    },
+    {
+      "id": "roy",
+      "name": "Roy Kent",
+      "image": "roy.webp",
+      "thumb": "roy-small.webp",
+      "facts": [
+        "Player",
+        "Later a coach"
+      ]
+    },
+    {
+      "id": "jamie",
+      "name": "Jamie Tartt",
+      "image": "jamie.webp",
+      "thumb": "jamie-small.webp",
+      "facts": [
+        "Player",
+        "From Manchester"
+      ]
+    },
+    {
+      "id": "nate",
+      "name": "Nate",
+      "image": "nate.webp",
+      "thumb": "nate-small.webp",
+      "facts": [
+        "Kit man turned coach"
+      ]
+    },
+    {
+      "id": "higgins",
+      "name": "Higgins",
+      "image": "higgins.webp",
+      "thumb": "higgins-small.webp",
+      "facts": [
+        "Runs football operations"
+      ]
+    },
+    {
+      "id": "sam",
+      "name": "Sam Obisanya",
+      "image": "sam.webp",
+      "thumb": "sam-small.webp",
+      "facts": [
+        "Player",
+        "Nigerian",
+        "Opens a restaurant"
+      ]
+    },
+    {
+      "id": "dani",
+      "name": "Dani Rojas",
+      "image": "dani.webp",
+      "thumb": "dani-small.webp",
+      "facts": [
+        "Player",
+        "Mexican"
+      ]
+    },
+    {
+      "id": "isaac",
+      "name": "Isaac",
+      "image": "isaac.webp",
+      "thumb": "isaac-small.webp",
+      "facts": [
+        "Player",
+        "Becomes captain"
+      ]
+    },
+    {
+      "id": "colin",
+      "name": "Colin",
+      "image": "colin.webp",
+      "thumb": "colin-small.webp",
+      "facts": [
+        "Player",
+        "Welsh"
+      ]
+    },
+    {
+      "id": "jan",
+      "name": "Jan Maas",
+      "image": "jan.webp",
+      "thumb": "jan-small.webp",
+      "facts": [
+        "Player",
+        "Dutch",
+        "Very blunt"
+      ]
+    },
+    {
+      "id": "zoreaux",
+      "name": "Zoreaux",
+      "image": "zoreaux.webp",
+      "thumb": "zoreaux-small.webp",
+      "facts": [
+        "Player",
+        "Goalkeeper"
+      ]
+    },
+    {
+      "id": "richard",
+      "name": "Richard",
+      "image": "richard.webp",
+      "thumb": "richard-small.webp",
+      "facts": [
+        "Player",
+        "French"
+      ]
+    },
+    {
+      "id": "bumbercatch",
+      "name": "Bumbercatch",
+      "image": "bumbercatch.webp",
+      "thumb": "bumbercatch-small.webp",
+      "facts": [
+        "Player"
+      ]
+    },
+    {
+      "id": "zava",
+      "name": "Zava",
+      "image": "zava.webp",
+      "thumb": "zava-small.webp",
+      "facts": [
+        "Player",
+        "Superstar signing"
+      ]
+    },
+    {
+      "id": "trent",
+      "name": "Trent Crimm",
+      "image": "trent.webp",
+      "thumb": "trent-small.webp",
+      "facts": [
+        "Journalist"
+      ]
+    },
+    {
+      "id": "sharon",
+      "name": "Dr Sharon",
+      "image": "sharon.webp",
+      "thumb": "sharon-small.webp",
+      "facts": [
+        "Sports psychologist"
+      ]
+    },
+    {
+      "id": "rupert",
+      "name": "Rupert",
+      "image": "rupert.webp",
+      "thumb": "rupert-small.webp",
+      "facts": [
+        "Rebecca's ex-husband"
+      ]
+    },
+    {
+      "id": "mae",
+      "name": "Mae",
+      "image": "mae.webp",
+      "thumb": "mae-small.webp",
+      "facts": [
+        "Runs the pub"
+      ]
+    },
+    {
+      "id": "will",
+      "name": "Will",
+      "image": "will.webp",
+      "thumb": "will-small.webp",
+      "facts": [
+        "Kit man after Nate"
+      ]
+    },
+    {
+      "id": "phoebe",
+      "name": "Phoebe",
+      "image": "phoebe.webp",
+      "thumb": "phoebe-small.webp",
+      "facts": [
+        "Roy's niece"
+      ]
+    },
+    {
+      "id": "sassy",
+      "name": "Sassy",
+      "image": "sassy.webp",
+      "thumb": "sassy-small.webp",
+      "facts": [
+        "Rebecca's best friend"
+      ]
+    }
+  ]
+}

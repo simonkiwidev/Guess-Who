@@ -7,6 +7,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const jsQR = require("jsqr"), { PNG } = require("pngjs");
 
+import { BUILT_IN, PACK_SIZES } from "../public/js/pack.js";
+
 const BASE = process.env.BASE ?? "http://localhost:8787";
 // The practice passcode from "npm run dev". Two-phone tests are skipped on a live site unless PASSCODE is given.
 const PASSCODE = process.env.PASSCODE ?? (process.env.BASE ? null : "letmein");
@@ -180,6 +182,14 @@ const tests = {
       await fits(page, `${size} pack`);
     }
     return page;
+  },
+  async "built-in packs: every picture is there, and names fit"() {
+    for (const id of BUILT_IN) {
+      const pack = await (await fetch(`${BASE}/packs/${id}/pack.json`)).json();
+      assert.ok(PACK_SIZES.includes(pack.characters.length), id);
+      assert.equal(new Set(pack.characters.map((c) => c.id)).size, pack.characters.length);
+      await Promise.all(pack.characters.flatMap((c) => [c.image, c.thumb]).map(async (f) => assert.equal((await fetch(`${BASE}/packs/${id}/${f}`)).status, 200, `${id}/${f}`)));
+    }
   },
   async "headers keep it unlisted; source art is not published"() {
     const home = await fetch(BASE);

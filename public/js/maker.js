@@ -1,6 +1,6 @@
 // The Packs page: choose a pack to play, or make one from your own photos.
 import * as api from "./api.js";
-import { loadPack, layoutFor, PACK_SIZES, DEFAULT_PACK } from "./pack.js";
+import { loadPack, layoutFor, PACK_SIZES, BUILT_IN } from "./pack.js";
 import { createCard, el } from "./cards.js";
 import { createCropper, shrink, autoCrop } from "./crop.js";
 import { createDoor } from "./passcode.js";
@@ -55,9 +55,9 @@ async function showShelf() {
     locked = true;
     if (e.message !== "locked" && e.message !== "not-set-up") explain(e.message);
   }
-  const builtIn = await loadPack(DEFAULT_PACK).catch(() => null);
   const items = [];
-  if (builtIn) {
+  for (const builtIn of await Promise.all(BUILT_IN.map((id) => loadPack(id).catch(() => null)))) {
+    if (!builtIn) continue;
     const entry = { id: builtIn.id, name: builtIn.name, count: builtIn.characters.length, ready: true };
     items.push(wrapper(entry.name, cardCount(entry.count), cover(builtIn.characters[0].thumb), () => choose(entry)));
   }

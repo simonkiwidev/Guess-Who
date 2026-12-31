@@ -15,6 +15,7 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 ## Where things are
 - `public/` is every file visitors can open; nothing outside it is published.
 - `public/packs/<id>/pack.json` holds a pack: id, name, characters (id, name, image, optional thumb, facts). The game reads everything from it. Packs may have 12, 16 or 24 characters.
+- Built-in packs on the shelf are listed as `BUILT_IN` in `public/js/pack.js`. `ted-lasso` is written but not listed: it waits for the portrait sheet `art-source/ted-lasso-07-12.png` (Nate, Higgins, Sam, Dani, Isaac, Colin). Then run `tools/cut-art.py`, list it and test.
 - `public/js/game.js` rules, `main.js` screen, `press.js` tap and hold, `dialogs.js` pop-ups, `storage.js` saving, `pack.js` loading.
 - `worker/` is the server: `index.js` passcode and routes, `room.js` one linked game (deals secrets, judges guesses), `door.js` counts wrong passcodes. Rooms close after a day without play.
 - `public/js/rooms.js` joins and leaves rooms, `link.js` keeps the connection alive, `qr.js` draws the code.

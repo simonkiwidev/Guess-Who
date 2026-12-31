@@ -7,14 +7,19 @@ from PIL import Image
 from scipy import ndimage
 
 SRC, OUT = Path("art-source"), Path("public")
-PACK = OUT / "packs/the-originals"
 
-SHEETS = {  # left to right, top row then bottom row
+# pack folder -> sheet -> names, left to right, top row then bottom row
+PACKS = {"the-originals": {
     "portraits-01-06": ["walter", "marisol", "dante", "judith", "marcus", "rosie"],
     "portraits-07-12": ["omar", "simone", "alfie", "freya", "mateo", "beatrice"],
     "portraits-13-18": ["desmond", "colette", "jonas", "amina", "harjit", "billie"],
     "portraits-19-24": ["angus", "paula", "victor", "zara", "rocco", "denise"],
-}
+}, "ted-lasso": {
+    "ted-lasso-01-06": ["ted", "beard", "rebecca", "keeley", "roy", "jamie"],
+    "ted-lasso-07-12": ["nate", "higgins", "sam", "dani", "isaac", "colin"],
+    "ted-lasso-13-18": ["jan", "zoreaux", "richard", "bumbercatch", "zava", "trent"],
+    "ted-lasso-19-24": ["sharon", "rupert", "mae", "will", "phoebe", "sassy"],
+}}
 
 
 def load(name):
@@ -31,8 +36,13 @@ def seam(profile, guess, reach=10):
     return lo + int(np.argmax(profile[lo : guess + reach])) + 1
 
 
-def portraits():
-    for sheet, names in SHEETS.items():
+def portraits(pack):
+    folder = OUT / "packs" / pack
+    folder.mkdir(parents=True, exist_ok=True)
+    for sheet, names in PACKS[pack].items():
+        if not (SRC / f"{sheet}.png").exists():
+            print("MISSING", sheet, "so no cards for", ", ".join(names))
+            continue
         a = load(sheet)
         h, w, _ = a.shape
         dx = np.abs(np.diff(a, axis=1)).sum(2).mean(0)
@@ -48,8 +58,8 @@ def portraits():
             side = min(box[2] - box[0], box[3] - box[1], 512)
             left = box[0] + (box[2] - box[0] - side) // 2
             tile = img.crop((left, box[1], left + side, box[1] + side))
-            webp(tile, PACK / f"{name}.webp")
-            webp(tile.resize((288, 288), Image.LANCZOS), PACK / f"{name}-small.webp", 82)
+            webp(tile, folder / f"{name}.webp")
+            webp(tile.resize((288, 288), Image.LANCZOS), folder / f"{name}-small.webp", 82)
 
 
 def unblue(a):
@@ -122,7 +132,8 @@ def icons():
 
 
 if __name__ == "__main__":
-    portraits()
+    for pack in PACKS:
+        portraits(pack)
     parts()
     wrapper()
     icons()
