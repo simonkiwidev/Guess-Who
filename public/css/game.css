@@ -181,6 +181,7 @@ dialog::backdrop { background: var(--shade); }
 .look p { color: var(--cream); }
 
 .problem { grid-column: 1 / -1; align-self: center; justify-self: center; padding: 20px; text-align: center; max-width: 300px; }
+main > .problem { margin: 25vh auto 0; }
 .problem button { margin-top: 14px; background: var(--cream); color: var(--navy-ink); }
 
 /* A phone on its side: same order, 8 across. */

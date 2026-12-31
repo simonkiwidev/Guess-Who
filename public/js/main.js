@@ -242,6 +242,7 @@ function buildSecret() {
 }
 
 async function begin() {
+  document.documentElement.dataset.ready = "yes"; // tells boot.js that every file arrived
   const chosen = new URLSearchParams(location.search).get("pack");   // from the Packs page
   const link = rooms.codeFromLink();
   let savedRoom = loadRoom();

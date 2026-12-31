@@ -26,6 +26,7 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 - Anyone can play, start a room or join one with no passcode (the owner asked for this). Only photo packs need it: making, listing, editing, or starting a room with one. Rooms started and wrong tries are limited per address.
 - The passcode is the Cloudflare secret `PASSCODE`. The repo is public: never commit it. `npm run dev` uses a practice one.
 - Publishing: Cloudflare publishes `main`. Push a commit to `main` on its own first: pushing it to another branch at the same moment can leave `main` unbuilt. Preview builds of other branches fail if they add a Durable Object migration.
+- For a few seconds during a publish some files can be missing. `public/js/boot.js` reloads a page that did not start; keep it small and free of imports.
 - Test: `npm run dev`, then `npm test` in a second terminal. It needs Playwright and saves pictures in `screenshots/`. Look at them.
 
 ## Stages

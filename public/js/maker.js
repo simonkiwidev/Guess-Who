@@ -253,4 +253,5 @@ $("play").addEventListener("click", () => {
   notice("Not ready yet", unnamed().length ? "Every card needs a name. Tap a card to add one." : `A pack needs exactly ${PACK_SIZES.slice(0, -1).join(", ")} or ${MOST} cards.`);
 });
 
+document.documentElement.dataset.ready = "yes"; // tells boot.js that every file arrived
 showShelf();

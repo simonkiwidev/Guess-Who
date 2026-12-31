@@ -216,6 +216,23 @@ const tests = {
     a.problems = a.problems.filter((p) => !network.test(p)); // the shelf asking "any photo packs?" with no passcode
     await finish(a, b);
   },
+  async "a missing file during a publish mends itself"() {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
+    let misses = 0;
+    await page.route("**/js/ask.js", (route) => (misses++ < 2 ? route.fulfill({ status: 404, body: "" }) : route.continue()));
+    await page.goto(`${BASE}/?pack=ted-lasso`);
+    await page.locator(".grid .name").filter({ hasText: "Ted Lasso" }).waitFor({ timeout: 15000 }); // and keeps the link
+    assert.equal(misses, 3);
+    // Mixed old and new files, for good: a message, not endless reloading.
+    const stuck = await context.newPage(); let loads = 0;
+    await stuck.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (f, ms) => real(f, ms / 20); });
+    await stuck.route("**/js/limits.js", (route) => { loads++; return route.fulfill({ contentType: "text/javascript", body: "export const OLD = 1;" }); });
+    await stuck.goto(BASE);
+    await stuck.getByRole("button", { name: "Try again" }).waitFor();
+    const spot = await stuck.getByRole("button", { name: "Try again" }).boundingBox(); assert.ok(spot.y + spot.height < 600 && spot.y > 50, "message is in clear view");
+    assert.equal(loads, 5); await stuck.screenshot({ path: "screenshots/not-loaded.png" });
+    await context.close();
+  },
   async "headers keep it unlisted; source art is not published"() {
     const home = await fetch(BASE);
     assert.match(home.headers.get("x-robots-tag"), /noindex/);
