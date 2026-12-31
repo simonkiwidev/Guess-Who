@@ -54,7 +54,7 @@ async function unlock(request, env) {
 }
 
 async function makeRoom(request, env, url) {
-  const { packId } = await request.json().catch(() => ({})) ?? {};
+  const { packId, apart } = await request.json().catch(() => ({})) ?? {};
   if (typeof packId !== "string" || !/^[a-z0-9-]{1,60}$/.test(packId)) return reply(400, { error: "bad-request" });
   let pack, copy = null;
   const photos = isPhotoPack(packId);
@@ -74,9 +74,22 @@ async function makeRoom(request, env, url) {
   const ids = pack.characters.map((c) => c.id);
   for (let tries = 0; tries < 10; tries++) {
     const code = Array.from({ length: CODE_LENGTH }, () => LETTERS[randomBelow(LETTERS.length)]).join("");
-    if (await env.ROOMS.getByName(code).create(code, packId, ids, copy)) return reply(200, { code });
+    if (await env.ROOMS.getByName(code).create(code, packId, ids, copy, apart === true)) return reply(200, { code });
   }
   return reply(503, { error: "busy" });
+}
+
+/** Sending a recording needs the player's own seat token; hearing one needs its long random address. */
+async function voiceNote(request, env, code, id) {
+  const room = env.ROOMS.getByName(code);
+  if (request.method === "POST" && !id) {
+    if (!(Number(request.headers.get("Content-Length")) <= 700_000)) return reply(413, { error: "too-big" });
+    const saved = await room.addVoice(request.headers.get("X-Seat"), await request.arrayBuffer());
+    return saved ? reply(200, { id: saved }) : reply(403, { error: "bad-request" });
+  }
+  const data = request.method === "GET" && id ? await room.voice(id) : null;
+  if (!data) return reply(404, { error: "not-found" });
+  return new Response(data, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
 }
 
 export default {
@@ -85,6 +98,9 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request); // a missing file: plain 404
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) return reply(403, { error: "other-site" });
+
+    const voice = url.pathname.match(/^\/api\/rooms\/([A-Z]{4})\/voice(?:\/([0-9a-f]{32}))?$/);
+    if (voice) return voiceNote(request, env, voice[1], voice[2]);
 
     // Photo addresses are long random ones that only a pack or its room gives out.
     if (request.method === "GET" && url.pathname.startsWith("/api/photos/")) return showPhoto(url, env);

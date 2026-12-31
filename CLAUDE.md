@@ -19,6 +19,7 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 - `public/js/game.js` rules, `main.js` screen, `press.js` tap and hold, `dialogs.js` pop-ups, `storage.js` saving, `pack.js` loading.
 - `worker/` is the server: `index.js` passcode and routes, `room.js` one linked game (deals secrets, judges guesses), `door.js` counts wrong passcodes. Rooms close after a day without play.
 - `public/js/rooms.js` joins and leaves rooms, `link.js` keeps the connection alive, `qr.js` draws the code.
+- Not in the same room (`apart`): `public/js/ask.js` asks and answers, `voice.js` records. One question at a time, taking turns; Yes or No passes the turn, a breach makes the same player ask again. The room keeps all of it. Voice notes are WAV because iPhones and Androids record in different formats; they are deleted once replaced or at a new game.
 - Photo packs: `public/maker.html`, `js/maker.js`, `js/crop.js` make them; `worker/packs.js` keeps them (ids start `p-`) in free Durable Object storage. Not R2: it asks for a payment card. A room takes its own copy of the pack, so edits never upset a game.
 - Photos are of real people. Making and listing packs needs the passcode; photo addresses are long random ones, given out only by a pack or its room. Never commit real photos.
 - A phone must never be sent the other player's secret before the game ends.
@@ -31,6 +32,6 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 1. **Done:** one phone each, not linked; players talk.
 2. **Done:** link two phones by QR code or room code, using Cloudflare only (free Durable Objects), no passcode to play.
 3. **Done:** pack maker with photos.
-4. Superfan mode.
+4. **Done:** play when not in the same room, with written or voice questions and breach of rules. (Superfan mode was dropped by the owner.)
 
 `public/art/card-back-square.webp` is cut and ready but not used yet.

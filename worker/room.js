@@ -2,10 +2,13 @@
 // so neither phone is ever told the other's secret until the game is over.
 import { DurableObject } from "cloudflare:workers";
 import { randomBelow } from "../public/js/game.js";
+import { NOTE_LENGTH, VOICE_SECONDS } from "../public/js/limits.js";
 
 const LIFE_MS = 24 * 60 * 60 * 1000;   // a room closes after a day without play
 const AWAY_MS = 50 * 1000;             // phones say hello every 20 seconds
 const FULL = 4003, GONE = 4004;
+
+const MOST_VOICE_BYTES = VOICE_SECONDS * 32_000 + 2_000;   // 16,000 samples a second, 2 bytes each
 
 const emptySeat = () => ({ token: null, down: [] });
 
@@ -18,9 +21,9 @@ export class Room extends DurableObject {
   }
 
   /** `pack` is a copy of a photo pack, so editing it cannot upset a game being played. */
-  async create(code, packId, ids, pack) {
+  async create(code, packId, ids, pack, apart) {
     if (this.room) return false;
-    this.room = { code, packId, ids, round: 0, seats: [emptySeat(), emptySeat()], keepUntil: 0 };
+    this.room = { code, packId, ids, round: 0, seats: [emptySeat(), emptySeat()], keepUntil: 0, apart, turn: 0, asks: 0, ask: null, voices: [] };
     this.deal();
     if (pack) await this.ctx.storage.put("pack", pack);
     await this.keep();
@@ -64,6 +67,12 @@ export class Room extends DurableObject {
       this.tell(1 - seat);
     } else if (message.type === "guess") {
       await this.guess(seat, message.id);
+    } else if (message.type === "apart") {
+      await this.setApart(seat, message.on === true);
+    } else if (message.type === "ask") {
+      await this.ask(seat, message);
+    } else if (message.type === "answer" || message.type === "breach") {
+      await this.answer(seat, message);
     } else if (message.type === "new") {
       this.deal();
       await this.keep();
@@ -126,6 +135,85 @@ export class Room extends DurableObject {
     }
   }
 
+  /* ---------- playing apart: questions, answers and breaches ---------- */
+
+  async setApart(seat, on) {
+    if (Boolean(this.room.apart) === on) return;
+    this.room.apart = on;
+    this.room.ask = null;
+    await this.keep();
+    this.tell(seat);
+    this.tell(1 - seat, { kind: "apart", on });
+  }
+
+  /** What someone typed, recorded, or both. */
+  words(seat, { text, voice, secs }) {
+    const waiting = `waiting${seat}`;
+    const known = Boolean(voice) && this.room[waiting] === voice;
+    this.room[waiting] = null;
+    return {
+      text: typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, NOTE_LENGTH) : "",
+      voice: known ? voice : null,
+      secs: known ? Math.min(VOICE_SECONDS, Math.max(1, Math.round(Number(secs)) || 1)) : 0,
+    };
+  }
+
+  async ask(seat, message) {
+    const { room } = this;
+    if (!room.apart || room.result || !room.seats[1 - seat].token || (room.turn ?? 0) !== seat || room.ask?.state === "asked") return;
+    const words = this.words(seat, message);
+    if (!words.text && !words.voice) return;
+    room.asks = (room.asks ?? 0) + 1;
+    room.ask = { id: room.asks, from: seat, state: "asked", ...words };
+    await this.keep();
+    this.tell(0);
+    this.tell(1);
+  }
+
+  async answer(seat, message) {
+    const { ask, result } = this.room;
+    if (result || !ask || ask.state !== "asked" || ask.from === seat || ask.id !== message.id) return;
+    if (message.type === "breach") {
+      ask.state = "breach";            // the same player asks again
+      ask.note = this.words(seat, message);
+    } else {
+      ask.state = "answered";
+      ask.yes = message.yes === true;
+      this.room.turn = seat;           // now the other one asks
+    }
+    await this.keep();
+    this.tell(0);
+    this.tell(1);
+  }
+
+  /** Keeps a recording until it is sent. Only the two players can add one. */
+  async addVoice(token, data) {
+    const seat = this.room && typeof token === "string" && token ? this.room.seats.findIndex((s) => s.token === token) : -1;
+    if (seat === -1 || !this.room.apart) return null;
+    const head = new TextDecoder("latin1").decode(data.slice(0, 12));
+    if (data.byteLength > MOST_VOICE_BYTES || !head.startsWith("RIFF") || !head.endsWith("WAVE")) return null;
+    const id = crypto.randomUUID().replaceAll("-", "");
+    this.room.voices ??= [];
+    const waiting = `waiting${seat}`;
+    this.room[waiting] = id;
+    this.room.voices.push(id);
+    await this.ctx.storage.put(`voice:${id}`, data);
+    await this.keep();
+    return id;
+  }
+
+  async voice(id) { return (this.room?.voices ?? []).includes(id) ? this.ctx.storage.get(`voice:${id}`) : null; }
+
+  /** Deletes recordings nobody can reach any more. */
+  async sweep() {
+    const { ask, waiting0, waiting1, voices = [] } = this.room;
+    const wanted = [ask?.voice, ask?.note?.voice, waiting0, waiting1];
+    const old = voices.filter((id) => !wanted.includes(id));
+    if (!old.length) return;
+    this.room.voices = voices.filter((id) => wanted.includes(id));
+    await this.ctx.storage.delete(old.map((id) => `voice:${id}`));
+  }
+
   /** A new round: two different secrets, every card face up. */
   deal() {
     const { ids, seats } = this.room;
@@ -133,7 +221,9 @@ export class Room extends DurableObject {
     const second = (first + 1 + randomBelow(ids.length - 1)) % ids.length;
     this.room.secrets = [ids[first], ids[second]];
     this.room.round += 1;
+    if (this.room.result) this.room.turn = 1 - this.room.result.winner; // whoever lost asks first
     this.room.result = null;
+    this.room.ask = this.room.waiting0 = this.room.waiting1 = null;
     for (const seat of seats) seat.down = [];
   }
 
@@ -142,6 +232,7 @@ export class Room extends DurableObject {
   }
 
   async keep() {
+    await this.sweep();
     const until = Date.now() + LIFE_MS;
     if (until - this.room.keepUntil > 60 * 60 * 1000) {
       this.room.keepUntil = until;
@@ -162,7 +253,7 @@ export class Room extends DurableObject {
   }
 
   tell(seat, note, except) {
-    const { packId, round, seats, secrets, result, ids } = this.room;
+    const { packId, round, seats, secrets, result, ids, apart = false, turn = 0, ask } = this.room;
     const text = JSON.stringify({
       type: "state",
       packId, round, note,
@@ -174,6 +265,9 @@ export class Room extends DurableObject {
         here: this.isHere(1 - seat, except),
         left: ids.length - seats[1 - seat].down.length,
       },
+      apart,
+      myTurn: turn === seat,
+      ask: ask && { ...ask, from: undefined, mine: ask.from === seat },
       result: result && { won: result.winner === seat, theirSecret: secrets[1 - seat] },
     });
     for (const ws of this.socketsOf(seat, except)) {

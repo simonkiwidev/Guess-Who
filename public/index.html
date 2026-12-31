@@ -40,6 +40,7 @@
     <footer class="bar">
       <div class="case" id="case"></div>
       <p class="case-label">My secret card<span id="secret-hint"></span></p>
+      <button class="print on-dark" id="ask-button" type="button" hidden></button>
       <button class="plate" id="guess-button" type="button">Guess</button>
     </footer>
   </div>
@@ -70,6 +71,7 @@
     <button class="print solid" data-do="ask-new" type="button">New Game</button>
     <button class="print solid solo-only" data-do="two" type="button">Link two phones</button>
     <button class="print solid room-only" data-do="invite" type="button">Show room code</button>
+    <button class="print solid room-only" id="apart-button" data-do="switch-apart" type="button"></button>
     <button class="print solid solo-only" data-do="packs" type="button">Packs</button>
     <button class="print solid" data-do="how" type="button">How to Play</button>
     <button class="print room-only" data-do="ask-leave" type="button">Leave room</button>
@@ -105,7 +107,8 @@
     <h2 id="two-title">Link two phones</h2>
     <p>Start a room, then send your friend the link. They tap it and they are in.</p>
     <p>Pack: <b id="two-pack"></b></p>
-    <button class="print solid" data-do="start-room" type="button">Start a room</button>
+    <button class="print solid" data-do="start-room" type="button">We are in the same room</button>
+    <button class="print solid" data-do="start-apart" type="button">Not in the same room</button>
     <button class="print solid" data-do="join" type="button">Type a room code</button>
     <button class="print" data-do="close" type="button">Cancel</button>
   </dialog>
@@ -138,6 +141,33 @@
     <p>Send a link, or let them scan this or type the 4 letters.</p>
     <button class="print solid" id="invite-share" type="button">Send to a friend</button>
     <button class="print" data-do="close" type="button">Close</button>
+  </dialog>
+
+  <dialog class="stock" id="write" aria-labelledby="write-title">
+    <form id="write-form">
+      <h2 id="write-title"></h2>
+      <p id="write-help"></p>
+      <button class="print" id="write-hear" type="button" hidden></button>
+      <textarea id="write-text" rows="3" placeholder="Type it here" aria-label="Your words"></textarea>
+      <button class="print" id="write-record" type="button"></button>
+      <button class="print" id="write-play" type="button" hidden></button>
+      <p class="wrong" id="write-problem" role="alert"></p>
+      <button class="print solid" id="write-send" type="submit"></button>
+      <button class="print" data-do="close" type="button">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog class="stock" id="question" aria-labelledby="question-title">
+    <h2 id="question-title">They ask</h2>
+    <p class="asked" id="question-text"></p>
+    <button class="print" id="question-hear" type="button" hidden></button>
+    <div class="my-card" id="question-card"><img id="question-image" alt=""><p>Your card is <b id="question-name"></b></p></div>
+    <div class="row">
+      <button class="print solid big-answer" data-do="yes" type="button">✓ Yes</button>
+      <button class="print solid big-answer" data-do="no" type="button">✕ No</button>
+    </div>
+    <button class="print" data-do="breach" type="button">Breach of rules</button>
+    <button class="print" data-do="close" type="button">Answer later</button>
   </dialog>
 
   <dialog class="stock" id="ask-leave" aria-labelledby="leave-title">

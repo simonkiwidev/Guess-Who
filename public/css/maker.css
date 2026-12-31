@@ -27,7 +27,6 @@
 }
 .edit-bar { justify-content: space-between; }
 .edit-bar .print { width: auto; flex: 1; max-width: 170px; }
-.print.on-dark { border-color: var(--cream); color: var(--cream); }
 .own { display: grid; gap: var(--space); width: 100%; }
 
 #card { padding: 18px 20px; }
@@ -36,10 +35,5 @@
 .zoom { display: flex; align-items: center; gap: 10px; }
 .stock .zoom input { height: 28px; padding: 0; border: 0; accent-color: var(--navy-ink); }
 .stock #card-name { height: 46px; }
-.stock textarea {
-  width: 100%; height: 60px; padding: 6px 10px; resize: none; border: 2px solid var(--navy-ink); border-radius: 2px; background: none;
-  color: var(--navy-ink); font: 600 17px/1.3 var(--text); -webkit-user-select: text; user-select: text;
-}
-.stock ::placeholder { color: var(--navy-ink); opacity: .75; }
 .print.small { min-height: 44px; padding: 4px; font-size: 16px; }
 @media (orientation: landscape) and (max-height: 500px) { .crop { width: 170px; } }

@@ -13,7 +13,7 @@ const BASE = process.env.BASE ?? "http://localhost:8787";
 // The practice passcode from "npm run dev". Photo pack and passcode tests are skipped on a live site unless PASSCODE is given.
 const PASSCODE = process.env.PASSCODE ?? (process.env.BASE ? null : "letmein");
 mkdirSync("screenshots", { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 
 async function phone(width, height, options = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, ...options });
@@ -239,15 +239,15 @@ async function passDoor(page) {
   await page.locator("#door-code").fill(PASSCODE);
   await button(page, "Continue").tap();
 }
-async function startRoom(page) {
+async function startRoom(page, where = "We are in the same room") {
   await page.locator("#menu-button").tap(); await settle(page);
   await button(page, "Link two phones").tap(); await settle(page);
-  await button(page, "Start a room").tap();
+  await button(page, where).tap();
   await page.waitForSelector("#invite[open]"); await settle(page);
   return page.locator("#invite-code").textContent();
 }
-async function pair(w = 390, h = 844, options) {
-  const a = await phone(w, h, options), code = await startRoom(a);
+async function pair(w = 390, h = 844, options, where) {
+  const a = await phone(w, h, options), code = await startRoom(a, where);
   const b = await phone(w, h, options);
   await b.goto(`${BASE}/?room=${code}`);
   await heard(b, "they have 24 left"); await heard(a, "they have 24 left");
@@ -388,6 +388,82 @@ const linked = {
     assert.equal(await b.evaluate(() => window.copied), `${BASE}/?room=${code}`);
     await a.context().close(); await b.context().close();
   },
+  async "linked, apart: written question, breach, ask again, yes, and turns"() {
+    const { a, b } = await pair(360, 640, {}, "Not in the same room");
+    const ask = (p) => p.locator("#ask-button"), opened = (p, id) => p.waitForSelector(`#${id}[open]`).then(() => settle(p));
+    assert.equal(await ask(a).textContent(), "Ask"); assert.equal(await ask(b).textContent(), "Wait");
+    await heard(a, "Your turn to ask"); await heard(b, "Their turn to ask");
+    await fits(a, "apart 360x640"); await a.screenshot({ path: "screenshots/apart.png" });
+    await a.locator("#guess-button").tap(); await a.screenshot({ path: "screenshots/apart-choosing.png" });
+    const spare = await a.locator("#guess-button").evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); return n.clientWidth - r.getBoundingClientRect().width; });
+    assert.ok(spare > 20, `Cancel fits its button (${spare})`); await a.locator("#guess-button").tap();
+    await ask(b).tap(); await opened(b, "notice"); await button(b, "OK").tap();
+    await ask(a).tap(); await opened(a, "write"); await a.screenshot({ path: "screenshots/write.png" });
+    await button(a, "Send question").tap(); await a.locator("#write-problem").filter({ hasText: "first" }).waitFor();
+    await a.locator("#write-text").fill("What colour is their hair?"); await button(a, "Send question").tap();
+    await opened(b, "question"); await b.waitForFunction(() => document.querySelector("#question-image").complete);
+    await b.screenshot({ path: "screenshots/question.png" });
+    assert.match(await b.locator("#question").innerText(), /What colour is their hair\?[\s\S]*Your card is/);
+    assert.ok(!(await a.locator("#write").isVisible())); assert.equal(await ask(a).textContent(), "Wait");
+    // Later, then a breach with a note.
+    await button(b, "Answer later").tap(); await heard(b, "They asked you a question"); await ask(b).tap(); await opened(b, "question");
+    await button(b, "Breach of rules").tap(); await opened(b, "write"); await b.screenshot({ path: "screenshots/breach.png" });
+    await b.locator("#write-text").fill("Yes or no questions only!"); await button(b, "Send breach").tap();
+    await opened(a, "write"); await a.screenshot({ path: "screenshots/again.png" });
+    assert.match(await a.locator("#write-help").textContent(), /breach of the rules: “Yes or no questions only!”/);
+    assert.equal(await a.locator("#write-text").inputValue(), "What colour is their hair?");
+    await a.locator("#write-text").fill("Is their hair dark?"); await button(a, "Send question").tap();
+    await opened(b, "question"); await button(b, "✓ Yes").tap();
+    await a.locator("#notice-title").filter({ hasText: "They said YES" }).waitFor(); await settle(a);
+    await a.screenshot({ path: "screenshots/answer.png" });
+    assert.match(await a.locator("#notice-text").textContent(), /Is their hair dark\?/); await button(a, "OK").tap();
+    // Now it is the other player's turn, and a refresh does not lose a waiting question.
+    assert.equal(await ask(b).textContent(), "Ask"); assert.equal(await ask(a).textContent(), "Wait");
+    await ask(b).tap(); await opened(b, "write"); await b.locator("#write-text").fill("<b>Glasses?</b>"); await button(b, "Send question").tap();
+    await opened(a, "question"); await a.reload(); await opened(a, "question");
+    assert.equal(await a.locator("#question-text").textContent(), "“<b>Glasses?</b>”");
+    await button(a, "✕ No").tap(); await b.locator("#notice-title").filter({ hasText: "They said NO" }).waitFor(); await settle(b); await button(b, "OK").tap();
+    // Switching back to the same room takes the Ask button away on both.
+    await a.locator("#menu-button").tap(); await settle(a); await a.screenshot({ path: "screenshots/menu-apart.png" });
+    await button(a, "Now in the same room").tap();
+    await b.locator("#notice-title").filter({ hasText: "Same room" }).waitFor();
+    assert.ok(!(await ask(a).isVisible())); assert.ok(!(await ask(b).isVisible()));
+    await finish(a, b);
+  },
+  async "linked, apart: voice question and voice breach, then deleted"() {
+    const { a, b, code } = await pair(390, 664, {}, "Not in the same room");
+    const voices = []; b.on("request", (q) => { if (/\/voice\/[0-9a-f]{32}$/.test(q.url())) voices.push(q.url()); });
+    const talk = async (p, send) => {
+      await p.locator("#write-record").tap(); await p.locator("#write-record").filter({ hasText: "(1 of 20s)" }).waitFor();
+      await p.screenshot({ path: "screenshots/recording.png" });
+      await p.locator("#write-record").tap(); await p.locator("#write-play").filter({ hasText: "Play voice note" }).waitFor();
+      await p.screenshot({ path: "screenshots/recorded.png" }); await button(p, send).tap();
+    };
+    await a.locator("#ask-button").tap(); await a.waitForSelector("#write[open]"); await settle(a); await talk(a, "Send question");
+    await b.waitForSelector("#question[open]"); await settle(b);
+    const hear = b.locator("#question-hear"); await hear.filter({ hasText: /Play voice note \(\ds\)/ }).waitFor();
+    await b.screenshot({ path: "screenshots/question-voice.png" });
+    await hear.tap(); await hear.filter({ hasText: "Stop" }).waitFor(); await hear.filter({ hasText: "Play voice note" }).waitFor();
+    // It is a real sound, not silence, in the format every phone plays.
+    const loud = await b.evaluate(async (url) => {
+      const data = await (await fetch(url)).arrayBuffer(), s = new Int16Array(data, 44);
+      return { rate: new DataView(data).getUint32(24, true), peak: s.reduce((m, v) => Math.max(m, Math.abs(v)), 0), secs: s.length / 16000 };
+    }, voices[0]);
+    assert.equal(loud.rate, 16000); assert.ok(loud.peak > 1000, `peak ${loud.peak}`); assert.ok(loud.secs > .8 && loud.secs < 4);
+    await button(b, "Breach of rules").tap(); await b.waitForSelector("#write[open]"); await settle(b); await talk(b, "Send breach");
+    await a.waitForSelector("#write[open]"); await settle(a); await a.locator("#write-hear").filter({ hasText: "Play voice note" }).waitFor();
+    await a.locator("#write-text").fill("Beard?"); await button(a, "Send question").tap();
+    await b.locator("#question-text").filter({ hasText: "Beard?" }).waitFor(); await settle(b);
+    assert.equal((await fetch(voices[0])).status, 404, "an old voice note is deleted");
+    await button(b, "✓ Yes").tap(); await a.locator("#notice-title").filter({ hasText: "They said YES" }).waitFor();
+    // Strangers cannot add recordings.
+    assert.equal((await fetch(`${BASE}/api/rooms/${code}/voice`, { method: "POST", headers: { "X-Seat": "nope" }, body: "RIFF0000WAVE" })).status, 403);
+    // A blocked microphone still leaves typing.
+    await button(b, "Ask").tap(); await b.waitForSelector("#write[open]"); await settle(b);
+    await b.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new Error("no"); }; });
+    await b.locator("#write-record").tap(); await b.locator("#write-problem").filter({ hasText: "microphone is blocked" }).waitFor();
+    await finish(a, b);
+  },
   async "linked: works with storage blocked"() {
     const { a, b } = await pair(390, 844, { setup: () => Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }) });
     await card(a, 0).tap(); await heard(b, "they have 23 left");
@@ -456,7 +532,7 @@ const linked = {
     // A friend with no passcode sees the same pack through the room.
     await a.locator("#menu-button").tap(); await settle(a); await button(a, "Link two phones").tap(); await settle(a);
     assert.equal(await a.locator("#two-pack").textContent(), title);
-    await button(a, "Start a room").tap(); await a.waitForSelector("#invite[open]");
+    await button(a, "We are in the same room").tap(); await a.waitForSelector("#invite[open]");
     const code = await a.locator("#invite-code").textContent();
     const b = await phone(360, 640); await b.goto(`${BASE}/?room=${code}`);
     await heard(b, "they have 12 left"); await heard(a, "they have 12 left");
@@ -525,7 +601,7 @@ async function fits(page, label) {
     }
     const extra = document.querySelector("#room-line");
     if (!extra.hidden && (box(extra).bottom > bar + .5 || extra.scrollWidth > extra.clientWidth)) out.push("room line cut off");
-    const parts = [".case", ".case-label", "#guess-button"].map((s) => box(document.querySelector(s)));
+    const parts = [".case", document.querySelector("#ask-button").hidden ? ".case-label" : "#ask-button", "#guess-button"].map((s) => box(document.querySelector(s)));
     if (parts[0].right > parts[1].left || parts[1].right > parts[2].left) out.push("bottom bar overlaps");
     if (Math.max(...parts.map((p) => p.bottom)) > innerHeight) out.push("bottom bar cut off");
     const h = document.querySelector("h1"); if (h.scrollWidth > h.clientWidth) out.push("title cut off");

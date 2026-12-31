@@ -2,7 +2,7 @@
   X-Robots-Tag: noindex, nofollow, noarchive
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Content-Security-Policy: default-src 'self'; img-src 'self' blob:; connect-src 'self' wss://guess-who.kiwidev.workers.dev; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self' wss://guess-who.kiwidev.workers.dev; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
 
 /fonts/*
   Cache-Control: public, max-age=604800

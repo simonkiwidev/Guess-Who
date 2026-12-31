@@ -15,8 +15,23 @@ async function ask(path, body, method = body ? "POST" : "GET") {
 }
 
 export const unlock = (passcode) => ask("unlock", { passcode });
-export const makeRoom = async (packId) => (await ask("rooms", { packId })).code;
+export const makeRoom = async (packId, apart) => (await ask("rooms", { packId, apart })).code;
 export const findRoom = (code) => ask(`rooms/${code}`);
+
+/** Sends a recording to the room and returns its id. */
+export async function sendVoice(code, token, wav) {
+  let response;
+  try {
+    response = await fetch(`/api/rooms/${code}/voice`, { method: "POST", headers: { "X-Seat": token, "Content-Type": "audio/wav" }, body: wav });
+  } catch { throw new ApiError("offline"); }
+  if (!response.ok) throw new ApiError("problem");
+  return (await response.json()).id;
+}
+export async function getVoice(code, id) {
+  const response = await fetch(`/api/rooms/${code}/voice/${id}`);
+  if (!response.ok) throw new ApiError("no-voice");
+  return response.blob();
+}
 
 export const listPacks = async () => (await ask("packs")).packs;
 export const getPack = (id) => ask(`packs/${id}`);

@@ -6,12 +6,13 @@ import { onPress } from "./press.js";
 import { createCard, largeCard, el } from "./cards.js";
 import { setUpDialogs, open, close, closeAll, isOpen, notice, guard } from "./dialogs.js";
 import { createRooms } from "./rooms.js";
+import { createAsking } from "./ask.js";
 
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
 const secretCard = createCard();
 let pack, game, find;
-let room = null;        // null when solo; otherwise { code, token, round, them, result, online }
+let room = null;        // null when solo; otherwise { code, token, round, them, result, online, apart, myTurn, ask }
 let choosing = false;   // true while picking a card to guess
 let guessed = null;     // the character in "Is it ...?"
 
@@ -20,6 +21,7 @@ let guessed = null;     // the character in "Is it ...?"
 function roomLine() {
   if (!room.online) return `Room ${room.code}: reconnecting…`;
   if (!room.them.joined) return `Room ${room.code}: waiting for the other phone`;
+  if (room.apart) return `They have ${room.them.left} left${room.them.here ? "" : " (away)"}. ${asking.line()}`;
   return `Room ${room.code}: they have ${room.them.left} left${room.them.here ? "" : " (phone away)"}`;
 }
 
@@ -38,6 +40,11 @@ function render() {
   $("guess-button").textContent = choosing ? "Cancel" : "Guess";
   document.body.classList.toggle("linked", Boolean(room));
   $("room-line").hidden = !room;
+  const canAsk = Boolean(room?.apart && room.them.joined);
+  $("ask-button").hidden = !canAsk;
+  document.querySelector(".case-label").hidden = canAsk; // the Ask button needs its space
+  if (canAsk) $("ask-button").textContent = asking.label();
+  $("apart-button").textContent = room?.apart ? "Now in the same room" : "Not in the same room";
   const line = room ? roomLine() : "";
   if ($("room-line").textContent !== line) $("room-line").textContent = line;
 }
@@ -118,7 +125,7 @@ async function roomNews(code, news) {
   if (news.packId !== pack.id || (isPhotoPack(news.packId) && pack.roomCode !== code)) usePack(await loadPack(news.packId, code));
   const fresh = !room || room.code !== code || room.round !== news.round;
   const wasWaiting = Boolean(room) && !room.them?.joined;
-  room = { code, token: news.token, round: news.round, them: news.them, result: news.result, online: true };
+  room = { code, token: news.token, round: news.round, them: news.them, result: news.result, online: true, apart: news.apart, myTurn: news.myTurn, ask: news.ask };
   if (fresh) {
     closeAll();
     choosing = false;
@@ -132,6 +139,7 @@ async function roomNews(code, news) {
   update();
 
   if (room.result) {
+    asking.news();
     if (!isOpen("win")) { closeAll(); choosing = false; render(); showEnd(); }
     return;
   }
@@ -143,10 +151,16 @@ async function roomNews(code, news) {
     if (note.by === "you") notice(`Not ${name}`, "Wrong guess, so that card is turned over. Play on.");
     else notice("They guessed wrong", `They guessed ${name}. Play on.`);
   }
+  if (note?.kind === "apart") {
+    if (note.on) notice("Not in the same room", "The other player switched this on. Send questions with the Ask button.");
+    else notice("Same room", "The other player switched this on. Ask your questions out loud.");
+  }
+  asking.news();
 }
 
 async function backToSolo() {
   room = null;
+  asking.forget();
   saveRoom(null);
   closeAll();
   choosing = false;
@@ -166,6 +180,12 @@ const rooms = createRooms({
   onClosed: async () => { if (room) await backToSolo(); },
 });
 
+const asking = createAsking({
+  room: () => room,
+  send: tellRoom,
+  secret: () => (game.secretDown ? null : find(game.secret)),
+});
+
 /* ---------- buttons ---------- */
 
 const actions = {
@@ -179,7 +199,12 @@ const actions = {
   },
   two: () => { $("two-pack").textContent = pack.name; open("two"); },
   packs: () => { location.href = "/maker"; },
-  "start-room": () => rooms.start(),
+  "start-room": () => rooms.start(false),
+  "start-apart": () => rooms.start(true),
+  "switch-apart": () => { if (!tellRoom({ type: "apart", on: !room.apart })) notice("No connection", "Try again when this phone has reconnected."); },
+  yes: asking.yes,
+  no: asking.no,
+  breach: asking.breach,
   join: () => rooms.askForCode(),
   invite: showInvite,
   "ask-leave": () => open("ask-leave"),
@@ -234,7 +259,7 @@ async function begin() {
   if (!roomGame || (link && link !== savedRoom.code)) { savedRoom = null; saveRoom(null); }
   if (savedRoom) {
     const { code, token, round } = savedRoom;
-    room = { code, token, round, them: { joined: true, here: false, left: 0 }, result: null, online: false };
+    room = { code, token, round, them: { joined: true, here: false, left: 0 }, result: null, online: false, apart: false, myTurn: false, ask: null };
     game = roomGame;
   } else {
     game = (chosen ? null : restoreGame(loadSolo(), pack)) ?? newGame(pack);
@@ -243,6 +268,12 @@ async function begin() {
   setUpDialogs(actions);
   $("menu-button").addEventListener("click", () => open("menu"));
   $("guess-button").addEventListener("click", pressGuess);
+  $("ask-button").addEventListener("click", () => {
+    if (!room.online) return notice("No connection", "This phone is trying to reconnect. Try again in a moment.");
+    choosing = false;
+    render();
+    asking.press();
+  });
   $("invite-share").addEventListener("click", () => { if (room) rooms.share(room.code); });
   // The result stays on screen until a button is pressed, even after Escape or a back gesture.
   $("win").addEventListener("close", () => setTimeout(() => { if (isOver() && !document.querySelector("dialog[open]")) showEnd(); }, 600));

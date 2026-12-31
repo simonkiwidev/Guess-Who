@@ -91,7 +91,7 @@ export function createRooms({ packId, hello, onNews, onStarted, onOffline, onClo
   return {
     enter,
     join,
-    start: () => pastDoor(async () => { const code = await makeRoom(packId()); enter(code, onStarted); }),
+    start: (apart) => pastDoor(async () => { const code = await makeRoom(packId(), apart); enter(code, onStarted); }),
     askForCode() { joinCode.value = ""; $("join-problem").textContent = ""; open("join"); },
     send: (message) => line?.send(message) ?? false,
     leave() { line?.send({ type: "leave" }); line?.stop(); line = null; },
