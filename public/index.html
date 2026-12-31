@@ -32,6 +32,8 @@
 
     <main class="board"><div class="grid" id="grid"></div></main>
 
+    <p class="room-line" id="room-line" role="status" hidden></p>
+
     <footer class="bar">
       <div class="case" id="case"></div>
       <p class="case-label">My secret card<span id="secret-hint"></span></p>
@@ -44,9 +46,10 @@
   <dialog class="stock" id="confirm" aria-labelledby="confirm-title">
     <img class="big" id="confirm-image" alt="">
     <h2 id="confirm-title"></h2>
-    <button class="plate" data-do="right" type="button">Yes, I won</button>
+    <button class="plate solo-only" data-do="right" type="button">Yes, I won</button>
+    <button class="plate room-only" data-do="check" type="button">Check it</button>
     <div class="row">
-      <button class="print solid" data-do="wrong" type="button">No, wrong</button>
+      <button class="print solid solo-only" data-do="wrong" type="button">No, wrong</button>
       <button class="print" data-do="close" type="button">Cancel</button>
     </div>
   </dialog>
@@ -56,18 +59,23 @@
     <img class="big" id="win-image" alt="">
     <p id="win-text"></p>
     <button class="plate" data-do="new" type="button">New Game</button>
+    <button class="print room-only" data-do="leave" type="button">Leave room</button>
   </dialog>
 
   <dialog class="stock" id="menu" aria-labelledby="menu-title">
     <h2 id="menu-title">Menu</h2>
     <button class="print solid" data-do="ask-new" type="button">New Game</button>
+    <button class="print solid solo-only" data-do="two" type="button">Link two phones</button>
+    <button class="print solid room-only" data-do="invite" type="button">Show room code</button>
     <button class="print solid" data-do="how" type="button">How to Play</button>
+    <button class="print room-only" data-do="ask-leave" type="button">Leave room</button>
     <button class="print" data-do="close" type="button">Close</button>
   </dialog>
 
   <dialog class="stock" id="ask-new" aria-labelledby="ask-title">
     <h2 id="ask-title">Start again?</h2>
-    <p>This turns every card face up and deals you a new secret card.</p>
+    <p class="solo-only">This turns every card face up and deals you a new secret card.</p>
+    <p class="room-only">This starts again on both phones, with two new secret cards.</p>
     <button class="print solid" data-do="new" type="button">Yes, new game</button>
     <button class="print" data-do="close" type="button">Keep playing</button>
   </dialog>
@@ -86,6 +94,56 @@
   <dialog class="stock" id="none-left" aria-labelledby="none-title">
     <h2 id="none-title">No cards left</h2>
     <p>Every card is face down. Tap one to turn it back, then guess.</p>
+    <button class="print" data-do="close" type="button">OK</button>
+  </dialog>
+
+  <dialog class="stock" id="two" aria-labelledby="two-title">
+    <h2 id="two-title">Link two phones</h2>
+    <p>One phone starts a room. The other scans its code or types it in.</p>
+    <button class="print solid" data-do="start-room" type="button">Start a room</button>
+    <button class="print solid" data-do="join" type="button">Type a room code</button>
+    <button class="print" data-do="close" type="button">Cancel</button>
+  </dialog>
+
+  <dialog class="stock" id="join" aria-labelledby="join-title">
+    <form id="join-form">
+      <h2 id="join-title">Room code</h2>
+      <label for="join-code">The 4 letters on the other phone</label>
+      <input class="letters" id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-problem">
+      <p class="wrong" id="join-problem" role="alert"></p>
+      <button class="print solid" type="submit">Join</button>
+      <button class="print" data-do="close" type="button">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog class="stock" id="door" aria-labelledby="door-title">
+    <form id="door-form">
+      <h2 id="door-title">Passcode</h2>
+      <label for="door-code">Needed once on this phone to link up</label>
+      <input id="door-code" name="passcode" type="password" maxlength="100" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="door-problem">
+      <p class="wrong" id="door-problem" role="alert"></p>
+      <button class="print solid" type="submit">Continue</button>
+      <button class="print" data-do="close" type="button">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog class="stock" id="invite" aria-labelledby="invite-title">
+    <h2 id="invite-title">Room <span id="invite-code"></span></h2>
+    <div class="qr" id="invite-qr"></div>
+    <p>Scan this with the other phone's camera, or type the 4 letters into it.</p>
+    <button class="print" data-do="close" type="button">Close</button>
+  </dialog>
+
+  <dialog class="stock" id="ask-leave" aria-labelledby="leave-title">
+    <h2 id="leave-title">Leave the room?</h2>
+    <p>This ends the game for both of you.</p>
+    <button class="print solid" data-do="leave" type="button">Yes, leave</button>
+    <button class="print" data-do="close" type="button">Stay</button>
+  </dialog>
+
+  <dialog class="stock" id="notice" aria-labelledby="notice-title">
+    <h2 id="notice-title"></h2>
+    <p id="notice-text"></p>
     <button class="print" data-do="close" type="button">OK</button>
   </dialog>
 

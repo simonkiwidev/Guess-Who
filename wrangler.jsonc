@@ -1,8 +1,19 @@
 {
   // The site's address comes from this name: guess-who.<account>.workers.dev
   "name": "guess-who",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   // Only the public folder is published. art-source, tools and tests never are.
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // One Room per linked game, one Door per visitor address (counts wrong passcodes).
+  // "sqlite" is the kind included in the free plan. Never edit an old migration; add a new one.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "DOORS", "class_name": "Door" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Door"] }]
+  // The passcode is a secret called PASSCODE, set in the Cloudflare dashboard. Never write it here.
 }

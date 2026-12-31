@@ -1,6 +1,6 @@
 // The rules of the game. No screen code here, so online play can reuse it later.
 
-function randomBelow(n) {
+export function randomBelow(n) {
   return Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * n);
 }
 

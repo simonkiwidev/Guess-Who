@@ -2,9 +2,13 @@
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const jsQR = require("jsqr"), { PNG } = require("pngjs");
 
 const BASE = process.env.BASE ?? "http://localhost:8787";
+// The practice passcode from "npm run dev". Two-phone tests are skipped on a live site unless PASSCODE is given.
+const PASSCODE = process.env.PASSCODE ?? (process.env.BASE ? null : "letmein");
 mkdirSync("screenshots", { recursive: true });
 const browser = await chromium.launch();
 
@@ -185,6 +189,178 @@ const tests = {
   },
 };
 
+/* ---------- two phones ---------- */
+
+const line = (page) => page.locator("#room-line");
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const heard = (page, text) => line(page).filter({ hasText: text }).waitFor();
+const secretOf = (page) => page.locator("#case .name").textContent();
+const tapNamed = (page, name) => page.locator(".grid .card").filter({ hasText: name }).tap();
+// Losing the line logs a browser error, which is expected when a test cuts it on purpose.
+const network = /WebSocket|ERR_INTERNET|Failed to load resource/;
+
+async function passDoor(page) {
+  await page.locator("#door-code").fill(PASSCODE);
+  await button(page, "Continue").tap();
+}
+async function startRoom(page) {
+  await page.locator("#menu-button").tap(); await settle(page);
+  await button(page, "Link two phones").tap(); await settle(page);
+  await button(page, "Start a room").tap();
+  await page.waitForSelector("#door[open]"); await settle(page);
+  await passDoor(page);
+  await page.waitForSelector("#invite[open]"); await settle(page);
+  return page.locator("#invite-code").textContent();
+}
+async function pair(w = 390, h = 844, options) {
+  const a = await phone(w, h, options), code = await startRoom(a);
+  const b = await phone(w, h, options);
+  await b.goto(`${BASE}/?room=${code}`);
+  await b.waitForSelector("#door[open]"); await settle(b);
+  await passDoor(b);
+  await heard(b, "they have 24 left"); await heard(a, "they have 24 left");
+  for (const page of [a, b]) page.problems = page.problems.filter((p) => !p.includes("401")); // "passcode, please"
+  return { a, b, code };
+}
+async function finish(...pages) {
+  for (const page of pages) { assert.deepEqual(page.problems, []); await page.context().close(); }
+}
+async function guessCard(page, name) {
+  await page.locator("#guess-button").tap(); await tapNamed(page, name); await settle(page);
+  await button(page, "Check it").tap();
+}
+
+const linked = {
+  async "linked: QR scans, invite closes when the other phone joins"() {
+    const a = await phone(360, 640), code = await startRoom(a);
+    assert.match(code, /^[A-Z]{4}$/);
+    const png = PNG.sync.read(await a.screenshot({ path: "screenshots/invite.png" }));
+    assert.equal(jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data, `${BASE}/?room=${code}`);
+    const b = await phone(360, 640);
+    await b.locator("#menu-button").tap(); await settle(b);
+    await b.screenshot({ path: "screenshots/menu.png" });
+    await button(b, "Link two phones").tap(); await settle(b);
+    await b.screenshot({ path: "screenshots/two.png" });
+    await button(b, "Type a room code").tap(); await settle(b);
+    await b.locator("#join-code").fill(code.toLowerCase());
+    await b.screenshot({ path: "screenshots/join.png" });
+    await button(b, "Join").tap();
+    await b.waitForSelector("#door[open]"); await settle(b);
+    await b.screenshot({ path: "screenshots/door.png" });
+    await passDoor(b);
+    await heard(a, "they have 24 left");
+    assert.ok(!(await a.locator("#invite").isVisible()));
+    await fits(a, "linked 360x640");
+    await a.screenshot({ path: "screenshots/linked-360x640.png" });
+    // Already unlocked: a wrong code gets a clear message, with no passcode asked.
+    await b.locator("#menu-button").tap(); await settle(b);
+    await b.screenshot({ path: "screenshots/menu-linked.png" });
+  },
+  async "linked: different secrets, live counts, right and wrong guesses, new game"() {
+    const { a, b } = await pair();
+    const [sa, sb] = [await secretOf(a), await secretOf(b)];
+    assert.notEqual(sa, sb);
+    const names = (await a.locator(".grid .name").allTextContents()).filter((n) => n !== sa && n !== sb);
+    await tapNamed(a, names[0]); await tapNamed(a, names[1]);
+    await heard(b, "they have 22 left");
+    await guessCard(a, names[2]);
+    await a.locator("#notice-title").filter({ hasText: `Not ${names[2]}` }).waitFor(); await settle(a);
+    await a.screenshot({ path: "screenshots/linked-wrong.png" });
+    assert.equal(await count(a), "21 left");
+    await b.locator("#notice-text").filter({ hasText: names[2] }).waitFor();
+    await heard(b, "they have 21 left");
+    await settle(b); await button(b, "OK").tap(); await button(a, "OK").tap();
+    await fits(a, "linked 390x844");
+    await a.screenshot({ path: "screenshots/linked-390x844.png" });
+    await guessCard(b, sa);
+    await b.locator("#win-title").filter({ hasText: "You win!" }).waitFor();
+    await a.locator("#win-title").filter({ hasText: "They got it!" }).waitFor();
+    assert.ok((await a.locator("#win-text").textContent()).includes(sb));
+    await settle(a); await a.screenshot({ path: "screenshots/linked-lost.png" });
+    await a.reload(); await a.waitForSelector("#win[open]"); await settle(a);
+    // Both press New Game at once: only one new round is dealt.
+    await Promise.all([a, b].map((p) => p.locator("#win .plate").tap()));
+    await a.waitForSelector("#win:not([open])", { state: "attached" }); await b.waitForSelector("#win:not([open])", { state: "attached" });
+    await settle(a); await settle(b);
+    const rounds = await Promise.all([a, b].map((p) => p.evaluate(() => JSON.parse(localStorage.getItem("guess-who:room:v1")).round)));
+    assert.deepEqual(rounds, [2, 2]);
+    assert.equal(await count(a), "24 left");
+    assert.notEqual(await secretOf(a), await secretOf(b));
+    await finish(a, b);
+  },
+  async "linked: refresh, lost signal, and leaving"() {
+    const { a, b, code } = await pair(390, 664);
+    await card(a, 0).tap(); await heard(b, "they have 23 left");
+    const secret = await secretOf(a);
+    await a.reload(); await heard(a, "they have 24 left");
+    assert.equal(await count(a), "23 left"); assert.equal(await secretOf(a), secret);
+    // Offline: cards still turn, guessing waits, and it catches up afterwards.
+    await a.context().setOffline(true);
+    await a.evaluate(() => window.dispatchEvent(new Event("online")));
+    await heard(a, "reconnecting");
+    await card(a, 1).tap(); await card(a, 2).tap();
+    await a.locator("#guess-button").tap(); await a.waitForSelector("#notice[open]"); await settle(a);
+    await button(a, "OK").tap();
+    await a.context().setOffline(false);
+    await a.evaluate(() => window.dispatchEvent(new Event("online")));
+    await heard(b, "they have 21 left"); await heard(a, "they have 24 left");
+    assert.equal(await count(a), "21 left");
+    // A third phone is turned away.
+    const c = await phone(390, 664);
+    await c.goto(`${BASE}/?room=${code}`); await c.waitForSelector("#door[open]"); await settle(c); await passDoor(c);
+    await c.locator("#notice-title").filter({ hasText: "Room full" }).waitFor();
+    assert.ok(!(await line(c).isVisible()));
+    // Leaving returns to the solo game and frees the seat.
+    await a.locator("#menu-button").tap(); await settle(a);
+    await button(a, "Leave room").tap(); await settle(a); await button(a, "Yes, leave").tap();
+    assert.ok(!(await line(a).isVisible())); assert.equal(await count(a), "24 left");
+    await b.locator("#notice-title").filter({ hasText: "They left" }).waitFor();
+    await heard(b, "waiting for the other phone");
+    await c.goto(`${BASE}/?room=${code}`); await heard(c, "they have 24 left"); await heard(b, "they have 24 left");
+    for (const p of [a, b, c]) p.problems = p.problems.filter((m) => !network.test(m));
+    await finish(a, b, c);
+  },
+  async "linked: a phone never receives the other secret before the end"() {
+    const a = await phone(390, 844); const frames = [];
+    a.on("websocket", (ws) => ws.on("framereceived", (f) => frames.push(String(f.payload))));
+    const code = await startRoom(a);
+    const b = await phone(390, 844); await b.goto(`${BASE}/?room=${code}`); await b.waitForSelector("#door[open]"); await settle(b); await passDoor(b);
+    await heard(a, "they have 24 left"); await card(b, 0).tap(); await heard(a, "they have 23 left");
+    const theirs = (await secretOf(b)).toLowerCase();
+    assert.ok(frames.length > 1);
+    for (const f of frames) assert.ok(!f.includes(theirs), "secret leaked");
+    await a.context().close(); await b.context().close();
+  },
+  async "linked: a new phone can take the seat of one that has gone"() {
+    const { a, b, code } = await pair();
+    const secret = await secretOf(b);
+    await card(b, 4).tap(); await heard(a, "they have 23 left");
+    await b.context().close(); await heard(a, "(phone away)");
+    const c = await phone(390, 844);
+    await c.goto(`${BASE}/?room=${code}`); await c.waitForSelector("#door[open]"); await settle(c); await passDoor(c);
+    await heard(c, "they have 24 left");
+    assert.equal(await secretOf(c), secret); assert.equal(await count(c), "23 left");
+    await a.context().close(); await c.context().close();
+  },
+  async "linked: works with storage blocked"() {
+    const { a, b } = await pair(390, 844, { setup: () => Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }) });
+    await card(a, 0).tap(); await heard(b, "they have 23 left");
+    await finish(a, b);
+  },
+  async "door: wrong passcodes are refused, then locked out"() {
+    const headers = { "Content-Type": "application/json", "CF-Connecting-IP": `10.9.${Math.random() * 255 | 0}.${Math.random() * 255 | 0}` };
+    const knock = (passcode) => fetch(`${BASE}/api/unlock`, { method: "POST", headers, body: JSON.stringify({ passcode }) }).then((r) => r.status);
+    assert.equal(await knock(PASSCODE.toUpperCase() + " "), 200);
+    const codes = await Promise.all(Array.from({ length: 12 }, (_, i) => knock(`no${i}`)));
+    assert.equal(codes.filter((c) => c === 403).length, 8); assert.equal(codes.filter((c) => c === 429).length, 4);
+    assert.equal(await knock(PASSCODE), 429);
+    assert.equal((await fetch(`${BASE}/api/rooms`, { method: "POST", headers, body: "{}" })).status, 401);
+    assert.equal((await fetch(`${BASE}/api/rooms/BBBB`)).status, 401);
+    assert.equal((await fetch(`${BASE}/api/unlock`, { method: "POST", headers: { ...headers, Origin: "https://evil.example" }, body: "{}" })).status, 403);
+  },
+};
+if (PASSCODE) Object.assign(tests, linked);
+
 /** Everything on screen, nothing overlapping or clipped, names at least 11px. */
 async function fits(page, label) {
   const issues = await page.evaluate(() => {
@@ -197,6 +373,8 @@ async function fits(page, label) {
       if (n.scrollWidth > n.clientWidth) out.push(`${n.textContent} name too wide`);
       if (parseFloat(getComputedStyle(n).fontSize) < 11) out.push("name under 11px");
     }
+    const extra = document.querySelector("#room-line");
+    if (!extra.hidden && (box(extra).bottom > bar + .5 || extra.scrollWidth > extra.clientWidth)) out.push("room line cut off");
     const parts = [".case", ".case-label", "#guess-button"].map((s) => box(document.querySelector(s)));
     if (parts[0].right > parts[1].left || parts[1].right > parts[2].left) out.push("bottom bar overlaps");
     if (Math.max(...parts.map((p) => p.bottom)) > innerHeight) out.push("bottom bar cut off");

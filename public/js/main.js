@@ -1,16 +1,27 @@
+// Puts the game on screen. It is either solo (this phone only) or in a room with another phone.
 import { newGame, restoreGame, toggleCard, isDown, cardsLeft, underWay } from "./game.js";
-import { loadSaved, save } from "./storage.js";
+import { loadSolo, saveSolo, loadRoom, saveRoom } from "./storage.js";
 import { loadPack, layoutFor, DEFAULT_PACK } from "./pack.js";
 import { onPress } from "./press.js";
 import { createCard, largeCard, el } from "./cards.js";
-import { setUpDialogs, open, guard } from "./dialogs.js";
+import { setUpDialogs, open, close, closeAll, isOpen, notice, guard } from "./dialogs.js";
+import { createRooms } from "./rooms.js";
 
 const $ = (id) => document.getElementById(id);
 const cards = new Map();
 const secretCard = createCard();
 let pack, game, find;
+let room = null;        // null when solo; otherwise { code, token, round, them, result, online }
 let choosing = false;   // true while picking a card to guess
 let guessed = null;     // the character in "Is it ...?"
+
+/* ---------- drawing ---------- */
+
+function roomLine() {
+  if (!room.online) return `Room ${room.code}: reconnecting…`;
+  if (!room.them.joined) return `Room ${room.code}: waiting for the other phone`;
+  return `Room ${room.code}: they have ${room.them.left} left${room.them.here ? "" : " (phone away)"}`;
+}
 
 function render() {
   for (const [id, card] of cards) {
@@ -25,10 +36,15 @@ function render() {
   $("counter").hidden = choosing;
   $("title").textContent = choosing ? "Tap your guess" : "Guess Who";
   $("guess-button").textContent = choosing ? "Cancel" : "Guess";
+  document.body.classList.toggle("linked", Boolean(room));
+  $("room-line").hidden = !room;
+  const line = room ? roomLine() : "";
+  if ($("room-line").textContent !== line) $("room-line").textContent = line;
 }
 
 function update() {
-  save(game);
+  if (room) saveRoom({ code: room.code, token: room.token, round: room.round, game });
+  else saveSolo(game);
   render();
 }
 
@@ -37,9 +53,15 @@ function look(character) {
   open("look");
 }
 
+/* ---------- playing ---------- */
+
+const isOver = () => Boolean(room ? room.result : game?.won);
+const tellRoom = (message) => rooms.send({ ...message, round: room.round });
+
 function tapCard(id) {
   if (!choosing) {
     toggleCard(game, id);
+    if (room) tellRoom({ type: "down", down: game.down });
     return update();
   }
   if (isDown(game, id)) return;
@@ -52,34 +74,126 @@ function tapCard(id) {
 }
 
 function pressGuess() {
-  if (!choosing && cardsLeft(game, pack) === 0) return open("none-left");
+  if (!choosing) {
+    if (room && !room.online) return notice("No connection", "This phone is trying to reconnect. Try again in a moment.");
+    if (room && !room.them.joined) return showInvite();
+    if (cardsLeft(game, pack) === 0) return open("none-left");
+  }
   choosing = !choosing;
   render();
 }
 
-function showWin() {
-  const winner = find(game.won);
-  $("win-image").src = winner.image;
-  $("win-text").textContent = `It was ${winner.name}. Good guess.`;
+function showEnd() {
+  const won = room ? room.result.won : true;
+  const theirs = find(room ? room.result.theirSecret : game.won);
+  $("win-title").textContent = won ? "You win!" : "They got it!";
+  $("win-image").src = theirs.image;
+  $("win-text").textContent = won
+    ? `It was ${theirs.name}. Good guess.`
+    : `They guessed ${find(game.secret).name}. Their card was ${theirs.name}.`;
   open("win");
 }
 
-const start = () => { choosing = false; game = newGame(pack); update(); };
+function startNew() {
+  if (room) {
+    if (!tellRoom({ type: "new" })) notice("No connection", "Try New Game again when this phone has reconnected.");
+    return;
+  }
+  choosing = false;
+  game = newGame(pack);
+  update();
+}
+
+/* ---------- two phones ---------- */
+
+function showInvite() {
+  $("invite-code").textContent = room.code;
+  $("invite-qr").replaceChildren(rooms.qr(room.code));
+  open("invite");
+}
+
+/** The room is the judge: this shows whatever it last said. */
+async function roomNews(code, news) {
+  if (news.packId !== pack.id) usePack(await loadPack(news.packId));
+  const fresh = !room || room.code !== code || room.round !== news.round;
+  const wasWaiting = Boolean(room) && !room.them?.joined;
+  room = { code, token: news.token, round: news.round, them: news.them, result: news.result, online: true };
+  if (fresh) {
+    closeAll();
+    choosing = false;
+    game = { packId: news.packId, secret: news.secret, secretDown: false, down: news.down, won: null };
+  }
+  const { note } = news;
+  if (note?.kind === "wrong" && note.by === "you" && !isDown(game, note.id)) {
+    toggleCard(game, note.id);
+    tellRoom({ type: "down", down: game.down });
+  }
+  update();
+
+  if (room.result) {
+    if (!isOpen("win")) { closeAll(); choosing = false; render(); showEnd(); }
+    return;
+  }
+  if (wasWaiting && room.them.joined && isOpen("invite")) close("invite");
+  if (note?.kind === "new") notice("New game", "The other player started again. You have a new secret card.");
+  if (note?.kind === "left") notice("They left", `The other player left the room. Room ${code} is still open for someone to join.`);
+  if (note?.kind === "wrong") {
+    const { name } = find(note.id);
+    if (note.by === "you") notice(`Not ${name}`, "Wrong guess, so that card is turned over. Play on.");
+    else notice("They guessed wrong", `They guessed ${name}. Play on.`);
+  }
+}
+
+function backToSolo() {
+  room = null;
+  saveRoom(null);
+  closeAll();
+  choosing = false;
+  game = restoreGame(loadSolo(), pack) ?? newGame(pack);
+  update();
+  if (game.won) showEnd();
+}
+
+const rooms = createRooms({
+  packId: () => pack.id,
+  hello: (code) => (room?.code === code ? { token: room.token, round: room.round, down: game.down } : {}),
+  onNews: roomNews,
+  onStarted: showInvite,
+  onOffline: () => { if (room) { room.online = false; render(); } },
+  onClosed: () => { if (room) backToSolo(); },
+});
+
+/* ---------- buttons ---------- */
 
 const actions = {
-  new: start,
-  "ask-new": () => (underWay(game) ? open("ask-new") : start()),
+  new: startNew,
+  "ask-new": () => (room || underWay(game) ? open("ask-new") : startNew()),
   how: () => open("how"),
-  right: () => { game.won = guessed.id; update(); showWin(); },
+  right: () => { game.won = guessed.id; update(); showEnd(); },
   wrong: () => { if (!isDown(game, guessed.id)) toggleCard(game, guessed.id); update(); },
+  check: () => {
+    if (!tellRoom({ type: "guess", id: guessed.id })) notice("No connection", "Your guess was not sent. Try again in a moment.");
+  },
+  two: () => open("two"),
+  "start-room": () => rooms.start(),
+  join: () => rooms.askForCode(),
+  invite: showInvite,
+  "ask-leave": () => open("ask-leave"),
+  leave: () => { rooms.leave(); backToSolo(); },
 };
 
-function buildBoard() {
+/* ---------- setting up ---------- */
+
+function usePack(next) {
+  pack = next;
+  const byId = new Map(pack.characters.map((c) => [c.id, c]));
+  find = (id) => byId.get(id);
   const { cols, rows, wide, wideRows } = layoutFor(pack.characters.length);
   const grid = $("grid");
   for (const [name, value] of Object.entries({ "--cols": cols, "--rows": rows, "--cols-wide": wide, "--rows-wide": wideRows })) {
     grid.style.setProperty(name, value);
   }
+  cards.clear();
   grid.replaceChildren(...pack.characters.map((character) => {
     const card = createCard();
     card.show(character);
@@ -99,27 +213,36 @@ function buildSecret() {
 }
 
 async function begin() {
-  const saved = loadSaved();
+  const link = rooms.codeFromLink();
+  let savedRoom = loadRoom();
+  const saved = savedRoom ? savedRoom.game : loadSolo();
   try {
-    pack = await loadPack(saved?.packId ?? DEFAULT_PACK).catch(() => loadPack(DEFAULT_PACK));
+    usePack(await loadPack(saved?.packId ?? DEFAULT_PACK).catch(() => loadPack(DEFAULT_PACK)));
   } catch {
     const again = el("button", { type: "button", className: "print", textContent: "Try again" });
     again.addEventListener("click", () => location.reload());
     $("grid").replaceChildren(el("div", { className: "problem", textContent: "The cards could not be loaded. Check your connection." }, again));
     return;
   }
-  const byId = new Map(pack.characters.map((c) => [c.id, c]));
-  find = (id) => byId.get(id);
-  game = restoreGame(saved, pack) ?? newGame(pack);
-  buildBoard();
+  const roomGame = savedRoom && restoreGame(savedRoom.game, pack);
+  if (!roomGame || (link && link !== savedRoom.code)) { savedRoom = null; saveRoom(null); }
+  if (savedRoom) {
+    const { code, token, round } = savedRoom;
+    room = { code, token, round, them: { joined: true, here: false, left: 0 }, result: null, online: false };
+    game = roomGame;
+  } else {
+    game = restoreGame(loadSolo(), pack) ?? newGame(pack);
+  }
   buildSecret();
   setUpDialogs(actions);
   $("menu-button").addEventListener("click", () => open("menu"));
   $("guess-button").addEventListener("click", pressGuess);
-  // A win stays on screen until New Game is pressed, even after Escape or a back gesture.
-  $("win").addEventListener("close", () => { if (game.won) queueMicrotask(() => { if (game.won) showWin(); }); });
+  // The result stays on screen until a button is pressed, even after Escape or a back gesture.
+  $("win").addEventListener("close", () => setTimeout(() => { if (isOver() && !document.querySelector("dialog[open]")) showEnd(); }, 600));
   update();
-  if (game.won) showWin();
+  if (savedRoom) rooms.enter(savedRoom.code);
+  else if (link) rooms.join(link);
+  else if (game.won) showEnd();
 }
 
 begin();
