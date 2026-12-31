@@ -1,0 +1,27 @@
+# Guess Who
+
+A private phone web app for the owner and friends. The owner is not a developer and works
+from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.dev.
+
+## Rules
+- **Free plans only.** If something would need a paid plan, stop and say so.
+- **Tech:** plain HTML, CSS and JavaScript, no framework or build step. Cloudflare Worker named exactly `guess-who`. No Firebase. Keep the site unlisted (`public/_headers`).
+- **Look:** vintage sports trading cards in navy, cream, muted red and antique gold. All colours, fonts and spacing are variables in `public/css/theme.css`. No purple gradients, neon, glassy panels or generic rounded app cards. Pop-ups look like printed card stock. All text is real text, never part of an image.
+- **Colour blindness:** the owner is colour blind. Never show anything by colour alone. Use shape, pattern, words and strong light/dark contrast.
+- **Animation:** the card turn is one clean 3D turn of about 300ms: no bounce, wobble or flicker. Animate only transform and opacity. Reduced motion swaps instantly. No animation is better than a sloppy one.
+- **Layout:** everything fits one phone screen with no scrolling, with browser toolbars showing. Names at least 11px. Never stretch art out of proportion.
+- **Art:** never edit or publish `art-source/`. Never draw replacement art; ask the owner. `tools/cut-art.py` cuts it into `public/`.
+
+## Where things are
+- `public/` is the whole site; nothing outside it is published.
+- `public/packs/<id>/pack.json` holds a pack: id, name, characters (id, name, image, optional thumb, facts). The game reads everything from it. Packs may have 12, 16 or 24 characters.
+- `public/js/game.js` rules, `main.js` screen, `press.js` tap and hold, `dialogs.js` pop-ups, `storage.js` saving, `pack.js` loading.
+- Test: `npm run dev`, then `npm test` in a second terminal. It needs Playwright and saves pictures in `screenshots/`. Look at them.
+
+## Stages
+1. **Done:** one phone each, not linked; players talk.
+2. Link two phones by QR code or room code, using Cloudflare only, with a passcode.
+3. Pack maker with photos.
+4. Superfan mode.
+
+`public/art/pack-wrapper.webp` and `card-back-square.webp` are cut and ready but not used yet.

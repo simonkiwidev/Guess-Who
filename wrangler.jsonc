@@ -1,0 +1,8 @@
+{
+  // The site's address comes from this name: guess-who.<account>.workers.dev
+  "name": "guess-who",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // Only the public folder is published. art-source, tools and tests never are.
+  "assets": { "directory": "./public" }
+}

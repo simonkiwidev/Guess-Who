@@ -1,0 +1,286 @@
+{
+  "id": "the-originals",
+  "name": "The Originals",
+  "characters": [
+    {
+      "id": "walter",
+      "name": "Walter",
+      "image": "walter.webp",
+      "thumb": "walter-small.webp",
+      "facts": [
+        "60s",
+        "Bald on top",
+        "Thick white beard",
+        "Round glasses"
+      ]
+    },
+    {
+      "id": "marisol",
+      "name": "Marisol",
+      "image": "marisol.webp",
+      "thumb": "marisol-small.webp",
+      "facts": [
+        "20s",
+        "Long straight black hair",
+        "Big hoop earrings"
+      ]
+    },
+    {
+      "id": "dante",
+      "name": "Dante",
+      "image": "dante.webp",
+      "thumb": "dante-small.webp",
+      "facts": [
+        "30s",
+        "Dark curly hair",
+        "Moustache",
+        "Headband"
+      ]
+    },
+    {
+      "id": "judith",
+      "name": "Judith",
+      "image": "judith.webp",
+      "thumb": "judith-small.webp",
+      "facts": [
+        "50s",
+        "Short silver hair",
+        "Cat-eye glasses"
+      ]
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus",
+      "image": "marcus.webp",
+      "thumb": "marcus-small.webp",
+      "facts": [
+        "20s",
+        "Black flat-top hair",
+        "Clean-shaven",
+        "Gap-toothed grin"
+      ]
+    },
+    {
+      "id": "rosie",
+      "name": "Rosie",
+      "image": "rosie.webp",
+      "thumb": "rosie-small.webp",
+      "facts": [
+        "40s",
+        "Long wavy red hair",
+        "Freckles",
+        "Wide-brimmed hat"
+      ]
+    },
+    {
+      "id": "omar",
+      "name": "Omar",
+      "image": "omar.webp",
+      "thumb": "omar-small.webp",
+      "facts": [
+        "40s",
+        "Bald",
+        "Black beard",
+        "One gold earring"
+      ]
+    },
+    {
+      "id": "simone",
+      "name": "Simone",
+      "image": "simone.webp",
+      "thumb": "simone-small.webp",
+      "facts": [
+        "30s",
+        "Large round afro",
+        "Hoop earrings"
+      ]
+    },
+    {
+      "id": "alfie",
+      "name": "Alfie",
+      "image": "alfie.webp",
+      "thumb": "alfie-small.webp",
+      "facts": [
+        "70s",
+        "White hair",
+        "Big white moustache",
+        "Flat cap"
+      ]
+    },
+    {
+      "id": "freya",
+      "name": "Freya",
+      "image": "freya.webp",
+      "thumb": "freya-small.webp",
+      "facts": [
+        "20s",
+        "Two blonde braids",
+        "Baseball cap",
+        "Laughing"
+      ]
+    },
+    {
+      "id": "mateo",
+      "name": "Mateo",
+      "image": "mateo.webp",
+      "thumb": "mateo-small.webp",
+      "facts": [
+        "30s",
+        "Long dark hair in a bun",
+        "Short beard"
+      ]
+    },
+    {
+      "id": "beatrice",
+      "name": "Beatrice",
+      "image": "beatrice.webp",
+      "thumb": "beatrice-small.webp",
+      "facts": [
+        "60s",
+        "White hair in a high bun",
+        "Pearl necklace"
+      ]
+    },
+    {
+      "id": "desmond",
+      "name": "Desmond",
+      "image": "desmond.webp",
+      "thumb": "desmond-small.webp",
+      "facts": [
+        "50s",
+        "Bald",
+        "Clean-shaven",
+        "Heavy square glasses",
+        "Bow tie"
+      ]
+    },
+    {
+      "id": "colette",
+      "name": "Colette",
+      "image": "colette.webp",
+      "thumb": "colette-small.webp",
+      "facts": [
+        "30s",
+        "Black bob, straight fringe",
+        "Beret"
+      ]
+    },
+    {
+      "id": "jonas",
+      "name": "Jonas",
+      "image": "jonas.webp",
+      "thumb": "jonas-small.webp",
+      "facts": [
+        "20s",
+        "Shoulder-length blond hair",
+        "Clean-shaven",
+        "Knitted beanie"
+      ]
+    },
+    {
+      "id": "amina",
+      "name": "Amina",
+      "image": "amina.webp",
+      "thumb": "amina-small.webp",
+      "facts": [
+        "40s",
+        "Patterned headscarf",
+        "Round glasses",
+        "Smiling"
+      ]
+    },
+    {
+      "id": "harjit",
+      "name": "Harjit",
+      "image": "harjit.webp",
+      "thumb": "harjit-small.webp",
+      "facts": [
+        "40s",
+        "Turban",
+        "Full black beard"
+      ]
+    },
+    {
+      "id": "billie",
+      "name": "Billie",
+      "image": "billie.webp",
+      "thumb": "billie-small.webp",
+      "facts": [
+        "20s",
+        "Very short blonde hair",
+        "Scarf around neck"
+      ]
+    },
+    {
+      "id": "angus",
+      "name": "Angus",
+      "image": "angus.webp",
+      "thumb": "angus-small.webp",
+      "facts": [
+        "30s",
+        "Short ginger hair",
+        "Huge ginger beard",
+        "Square glasses"
+      ]
+    },
+    {
+      "id": "paula",
+      "name": "Paula",
+      "image": "paula.webp",
+      "thumb": "paula-small.webp",
+      "facts": [
+        "50s",
+        "Curly grey hair",
+        "Sun visor",
+        "Smiling"
+      ]
+    },
+    {
+      "id": "victor",
+      "name": "Victor",
+      "image": "victor.webp",
+      "thumb": "victor-small.webp",
+      "facts": [
+        "60s",
+        "Slicked-back grey hair",
+        "Grey moustache",
+        "Shirt and tie"
+      ]
+    },
+    {
+      "id": "zara",
+      "name": "Zara",
+      "image": "zara.webp",
+      "thumb": "zara-small.webp",
+      "facts": [
+        "30s",
+        "Long dark dreadlocks",
+        "Headband"
+      ]
+    },
+    {
+      "id": "rocco",
+      "name": "Rocco",
+      "image": "rocco.webp",
+      "thumb": "rocco-small.webp",
+      "facts": [
+        "20s",
+        "Black mullet",
+        "Moustache",
+        "Gold chain"
+      ]
+    },
+    {
+      "id": "denise",
+      "name": "Denise",
+      "image": "denise.webp",
+      "thumb": "denise-small.webp",
+      "facts": [
+        "40s",
+        "Dark ponytail",
+        "Square glasses",
+        "Whistle"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Search engines may fetch pages so that they can see the "noindex" instruction
+# sent with every one. Blocking them here would hide that instruction from them.
+User-agent: *
+Allow: /

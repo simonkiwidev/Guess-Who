@@ -1,0 +1,38 @@
+/* Every colour, font and spacing value lives here. Colours are sampled from the art. */
+@font-face { font-family: "Alfa Slab One"; src: url("/fonts/alfa-slab-one-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("/fonts/barlow-semi-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("/fonts/barlow-semi-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  /* colour */
+  --navy: #0c1e2a;         /* background sheet */
+  --navy-ink: #0b2133;     /* wrapper navy; text on cream and gold */
+  --cream: #f0d6ac;        /* wrapper panel; card stock */
+  --cream-shade: #d9ba86;
+  --gold: #d5ab56;         /* button plate */
+  --red: #92301f;          /* wrapper stripe */
+  --shade: rgb(4 11 17 / .86);
+  --shadow: rgb(0 0 0 / .5);
+
+  /* type */
+  --slab: "Alfa Slab One", Rockwell, "Roboto Slab", serif;
+  --text: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --size-small: 12px;
+  --size-body: 18px;
+  --size-heading: 28px;
+
+  /* space */
+  --gap: 5px;
+  --edge: 10px;
+  --space: 14px;
+  --foil: 40px;
+  --header: 46px;
+  --bar: clamp(68px, 13dvh, 112px);
+
+  /* printed card. The height ratio matches the card back art (690 x 840). */
+  --card-ratio: 1.2174;
+  --card-edge: .05;
+
+  /* motion */
+  --turn: 300ms;
+}

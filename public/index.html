@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guess Who</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#0c1e2a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Guess Who">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+  <link rel="preload" href="/fonts/alfa-slab-one-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/game.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <i class="foil foil-tl"></i><i class="foil foil-tr"></i><i class="foil foil-bl"></i><i class="foil foil-br"></i>
+
+    <header class="top">
+      <h1 id="title">Guess Who</h1>
+      <p class="counter" id="counter" role="status"></p>
+      <button class="menu-button" id="menu-button" type="button" aria-label="Menu"><i></i><i></i><i></i></button>
+    </header>
+
+    <main class="board"><div class="grid" id="grid"></div></main>
+
+    <footer class="bar">
+      <div class="case" id="case"></div>
+      <p class="case-label">My secret card<span id="secret-hint"></span></p>
+      <button class="plate" id="guess-button" type="button">Guess</button>
+    </footer>
+  </div>
+
+  <dialog class="look" id="look" aria-label="Card close up"></dialog>
+
+  <dialog class="stock" id="confirm" aria-labelledby="confirm-title">
+    <img class="big" id="confirm-image" alt="">
+    <h2 id="confirm-title"></h2>
+    <button class="plate" data-do="right" type="button">Yes, I won</button>
+    <div class="row">
+      <button class="print solid" data-do="wrong" type="button">No, wrong</button>
+      <button class="print" data-do="close" type="button">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog class="stock" id="win" aria-labelledby="win-title">
+    <h2 id="win-title">You win!</h2>
+    <img class="big" id="win-image" alt="">
+    <p id="win-text"></p>
+    <button class="plate" data-do="new" type="button">New Game</button>
+  </dialog>
+
+  <dialog class="stock" id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title">Menu</h2>
+    <button class="print solid" data-do="ask-new" type="button">New Game</button>
+    <button class="print solid" data-do="how" type="button">How to Play</button>
+    <button class="print" data-do="close" type="button">Close</button>
+  </dialog>
+
+  <dialog class="stock" id="ask-new" aria-labelledby="ask-title">
+    <h2 id="ask-title">Start again?</h2>
+    <p>This turns every card face up and deals you a new secret card.</p>
+    <button class="print solid" data-do="new" type="button">Yes, new game</button>
+    <button class="print" data-do="close" type="button">Keep playing</button>
+  </dialog>
+
+  <dialog class="stock" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How to Play</h2>
+    <ol>
+      <li>Keep your secret card hidden. Tap it to turn it over.</li>
+      <li>Take turns asking yes or no questions out loud.</li>
+      <li>Tap cards to rule them out. Hold one to see it large.</li>
+      <li>Think you know? Press Guess and choose their card.</li>
+    </ol>
+    <button class="print" data-do="close" type="button">Got it</button>
+  </dialog>
+
+  <dialog class="stock" id="none-left" aria-labelledby="none-title">
+    <h2 id="none-title">No cards left</h2>
+    <p>Every card is face down. Tap one to turn it back, then guess.</p>
+    <button class="print" data-do="close" type="button">OK</button>
+  </dialog>
+
+  <noscript><p class="problem">This game needs JavaScript switched on.</p></noscript>
+</body>
+</html>

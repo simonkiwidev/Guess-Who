@@ -1,0 +1,165 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--navy) url("/art/background.webp") center / cover;
+  color: var(--cream);
+  font: 600 var(--size-body)/1.3 var(--text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+img { display: block; pointer-events: none; -webkit-user-drag: none; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+/* ---------- screen ---------- */
+.app {
+  position: fixed;
+  top: env(safe-area-inset-top); right: env(safe-area-inset-right); left: env(safe-area-inset-left);
+  height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-width: 600px;
+  max-height: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: var(--header) minmax(0, 1fr) auto;
+}
+@media (min-height: 1001px) { .app { top: calc((100dvh - 1000px) / 2); } }
+
+.foil {
+  position: absolute; width: var(--foil); aspect-ratio: 333 / 319;
+  background: url("/art/foil-corner.webp") 0 0 / 100% 100%; pointer-events: none;
+}
+.foil-tl { top: 0; left: 0; }
+.foil-tr { top: 0; right: 0; transform: scaleX(-1); }
+.foil-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.foil-br { bottom: 0; right: 0; transform: scale(-1); }
+
+.top { position: relative; display: flex; align-items: center; gap: 10px; padding: 4px 34px 0 38px; }
+h1 { flex: 1; font: 400 23px/1 var(--slab); text-transform: uppercase; white-space: nowrap; }
+.counter {
+  font-weight: 700; font-size: 16px; line-height: 1; text-transform: uppercase; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 8px; background: var(--cream); color: var(--navy-ink); border-radius: 2px;
+}
+.menu-button { width: 44px; height: 42px; display: grid; align-content: center; justify-items: center; gap: 5px; }
+.menu-button i { width: 24px; height: 3px; background: var(--cream); }
+
+/* ---------- board: card size worked out from the space available ---------- */
+.board { container-type: size; margin: 4px var(--edge) 8px; }
+.grid {
+  --c: var(--cols); --r: var(--rows);
+  --w: min(
+    (100cqw - (var(--c) - 1) * var(--gap)) / var(--c),
+    (100cqh - (var(--r) - 1) * var(--gap)) / var(--r) / var(--card-ratio)
+  );
+  height: 100%; display: grid; gap: var(--gap);
+  grid-template-columns: repeat(var(--c), var(--w));
+  justify-content: center; align-content: space-evenly;
+}
+
+.card { display: block; position: relative; width: var(--w); height: calc(var(--w) * var(--card-ratio)); }
+.turner {
+  display: block; position: absolute; inset: 0;
+  transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+  transform: perspective(800px) rotateY(0deg);
+  transition: transform var(--turn) cubic-bezier(.4, 0, .3, 1);
+  will-change: transform;
+}
+.card.down .turner { transform: perspective(800px) rotateY(180deg); }
+.front, .back {
+  position: absolute; inset: 0; border-radius: calc(var(--w) * .04);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.front {
+  display: flex; flex-direction: column; background: var(--cream);
+  padding: calc(var(--w) * var(--card-edge)) calc(var(--w) * var(--card-edge)) 0;
+}
+.front img { width: 100%; aspect-ratio: 1; outline: 1px solid var(--navy-ink); outline-offset: -1px; }
+.name {
+  flex: 1; display: grid; place-items: center; min-height: 0; white-space: nowrap;
+  color: var(--navy-ink); font-weight: 700; font-size: max(11px, calc(var(--w) * .16)); line-height: 1;
+}
+.back { transform: rotateY(180deg); background: url("/art/card-back.webp") 0 0 / 100% 100%; }
+
+/* ---------- bottom bar ---------- */
+.bar {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  padding: 0 30px 8px 24px; height: calc(var(--bar) + 8px);
+}
+.bar .plate { flex: 1; max-width: calc((var(--bar) - 6px) * 713 / 228); margin-left: auto; }
+/* Clear plastic case: a rigid lip, two press studs and a hard-edged shine. */
+.case {
+  --w: calc((var(--bar) - 10px) / var(--card-ratio));
+  position: relative; flex: none; padding: 5px;
+  border-radius: 5px; background: rgb(255 255 255 / .16);
+  border: 1px solid rgb(255 255 255 / .65); border-bottom-color: rgb(255 255 255 / .3);
+  box-shadow: 0 3px 5px var(--shadow);
+  margin: -1px;
+}
+.case::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(118deg, transparent 22%, rgb(255 255 255 / .24) 22% 34%, transparent 34% 39%, rgb(255 255 255 / .16) 39% 43%, transparent 43%);
+}
+.case-label { flex: none; width: 58px; font-weight: 700; font-size: var(--size-small); line-height: 1.15; }
+.case-label span { display: block; margin-top: 4px; font-weight: 600; }
+
+.plate {
+  aspect-ratio: 713 / 228; display: grid; place-items: center;
+  background: url("/art/button-plate.webp") 0 0 / 100% 100%;
+  color: var(--navy-ink); font: 400 28px/1 var(--slab); text-transform: uppercase; white-space: nowrap;
+}
+.plate:active, .print:active { transform: translateY(2px); }
+
+/* ---------- pop-ups: printed card stock ---------- */
+dialog { position: fixed; inset: 0; margin: auto; border: 0; color: var(--navy-ink); outline: 0; }
+dialog::backdrop { background: var(--shade); }
+.stock {
+  width: min(330px, 100vw - 32px); max-height: calc(100dvh - 24px); height: fit-content; overflow: auto;
+  padding: 22px; background: var(--cream); border-radius: 6px; text-align: center;
+  box-shadow: inset 0 0 0 7px var(--cream), inset 0 0 0 9px var(--navy-ink), 0 8px 0 -2px var(--cream-shade), 0 14px 24px var(--shadow);
+}
+.stock[open] { display: grid; justify-items: center; gap: var(--space); }
+.stock h2 { font: 400 var(--size-heading)/1.1 var(--slab); }
+.stock .big { width: min(100%, 100dvh - 370px); aspect-ratio: 1; border: 2px solid var(--navy-ink); }
+.stock ol { text-align: left; padding-left: 24px; display: grid; gap: 10px; }
+.stock li::marker { font-family: var(--slab); }
+.stock .plate { width: min(236px, 100%); font-size: 23px; }
+.stock :focus-visible { outline-color: var(--red); }
+.row { display: flex; gap: 10px; width: 100%; }
+.print {
+  width: 100%; min-height: 48px; padding: 8px 10px; border: 2px solid var(--navy-ink); border-radius: 2px;
+  font-weight: 700; font-size: var(--size-body); line-height: 1.1;
+}
+.print.solid { background: var(--navy-ink); color: var(--cream); }
+
+/* Large view: the whole screen closes it. */
+.look { width: 100%; height: 100%; max-width: none; max-height: none; background: none; padding: 16px; touch-action: manipulation; }
+.look[open] { display: grid; place-content: center; justify-items: center; gap: var(--space); }
+.look article {
+  width: min(100vw - 40px, 100dvh - 310px, 420px); min-width: 240px; padding: 14px 14px 16px;
+  background: var(--cream); border-radius: 8px; box-shadow: 0 10px 24px var(--shadow);
+}
+.look img { width: 100%; aspect-ratio: 1; border: 2px solid var(--navy-ink); background-size: cover; }
+.look h2 { margin: 12px 0 8px; font: 400 32px/1 var(--slab); text-align: center; }
+.look ul { list-style: none; padding: 8px 0 0; border-top: 2px solid var(--navy-ink); text-align: center; }
+.look p { color: var(--cream); }
+
+.problem { grid-column: 1 / -1; align-self: center; justify-self: center; padding: 20px; text-align: center; max-width: 300px; }
+.problem button { margin-top: 14px; background: var(--cream); color: var(--navy-ink); }
+
+/* A phone on its side: same order, 8 across. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --bar: 58px; --header: 38px; }
+  .app { max-width: 860px; }
+  .grid { --c: var(--cols-wide); --r: var(--rows-wide); }
+  .stock { width: min(480px, 100vw - 32px); gap: 8px; padding: 16px 20px; }
+  .stock .big { width: 120px; }
+  .stock .plate { width: 150px; font-size: 16px; }
+  .look article { width: min(560px, 100vw - 60px); display: grid; grid-template-columns: min(45vw, 100dvh - 90px) 1fr; column-gap: 16px; }
+  .look img { grid-row: 1 / 3; }
+  .look h2 { align-self: end; }
+  .look ul { align-content: start; }
+}
+
+@media (prefers-reduced-motion: reduce) { .turner { transition: none; } .plate:active, .print:active { transform: none; } }
