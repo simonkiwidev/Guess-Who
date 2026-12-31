@@ -191,6 +191,31 @@ const tests = {
       await Promise.all(pack.characters.flatMap((c) => [c.image, c.thumb]).map(async (f) => assert.equal((await fetch(`${BASE}/packs/${id}/${f}`)).status, 200, `${id}/${f}`)));
     }
   },
+  async "Ted Lasso: open from the shelf, hold for the description, play linked, no passcode"() {
+    const a = await phone(360, 640);
+    await a.goto(`${BASE}/maker`);
+    await a.locator(".wrapper").filter({ hasText: "Ted Lasso" }).tap(); await settle(a);
+    await a.screenshot({ path: "screenshots/ted-shelf.png" });
+    await a.locator("#pack .plate").tap();
+    await a.locator(".grid .name").filter({ hasText: "Ted Lasso" }).waitFor();
+    await a.evaluate(() => document.fonts.ready);
+    await a.waitForFunction(() => [...document.querySelectorAll(".grid img")].every((i) => i.complete && i.naturalWidth === 288));
+    await fits(a, "Ted Lasso solo");
+    await hold(a, card(a, 8));
+    assert.match(await a.locator("#look").innerText(), /Sam Obisanya[\s\S]*Player[\s\S]*Nigerian[\s\S]*Opens a restaurant/);
+    await a.screenshot({ path: "screenshots/ted-hold.png" });
+    await a.touchscreen.tap(20, 620);
+    const code = await startRoom(a);
+    const b = await phone(360, 640); await b.goto(`${BASE}/?room=${code}`);
+    await heard(b, "they have 24 left"); await heard(a, "they have 24 left");
+    assert.deepEqual(await b.locator(".grid .name").allTextContents(), await a.locator(".grid .name").allTextContents());
+    await fits(b, "Ted Lasso linked");
+    await b.setViewportSize({ width: 390, height: 844 }); await settle(b);
+    await b.waitForFunction(() => [...document.querySelectorAll(".grid img")].every((i) => i.complete && i.naturalWidth === 288));
+    await b.screenshot({ path: "screenshots/ted-390x844.png" });
+    a.problems = a.problems.filter((p) => !network.test(p)); // the shelf asking "any photo packs?" with no passcode
+    await finish(a, b);
+  },
   async "headers keep it unlisted; source art is not published"() {
     const home = await fetch(BASE);
     assert.match(home.headers.get("x-robots-tag"), /noindex/);

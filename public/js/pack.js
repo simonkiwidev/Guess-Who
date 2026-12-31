@@ -1,7 +1,7 @@
 // Loads a pack of characters. Built-in packs are files; photo packs come from the server.
 export const DEFAULT_PACK = "the-originals";
-// Shown on the Packs shelf. "ted-lasso" joins once art-source has its ted-lasso-07-12 sheet.
-export const BUILT_IN = [DEFAULT_PACK];
+// Shown on the Packs shelf, in this order.
+export const BUILT_IN = [DEFAULT_PACK, "ted-lasso"];
 export const PACK_SIZES = [12, 16, 24];
 export const isPhotoPack = (id) => /^p-[0-9a-f]{32}$/.test(id);
 
