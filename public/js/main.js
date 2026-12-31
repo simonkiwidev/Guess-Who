@@ -109,6 +109,7 @@ function startNew() {
 function showInvite() {
   $("invite-code").textContent = room.code;
   $("invite-qr").replaceChildren(rooms.qr(room.code));
+  $("invite-share").textContent = "Send to a friend";
   open("invite");
 }
 
@@ -237,6 +238,7 @@ async function begin() {
   setUpDialogs(actions);
   $("menu-button").addEventListener("click", () => open("menu"));
   $("guess-button").addEventListener("click", pressGuess);
+  $("invite-share").addEventListener("click", () => { if (room) rooms.share(room.code); });
   // The result stays on screen until a button is pressed, even after Escape or a back gesture.
   $("win").addEventListener("close", () => setTimeout(() => { if (isOver() && !document.querySelector("dialog[open]")) showEnd(); }, 600));
   update();

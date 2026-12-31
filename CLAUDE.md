@@ -19,6 +19,7 @@ from a phone: explain things in plain words. Live at guess-who.kiwidev.workers.d
 - `worker/` is the server: `index.js` passcode and routes, `room.js` one linked game (deals secrets, judges guesses), `door.js` counts wrong passcodes. Rooms close after a day without play.
 - `public/js/rooms.js` joins and leaves rooms, `link.js` keeps the connection alive, `qr.js` draws the code.
 - A phone must never be sent the other player's secret before the game ends.
+- Starting a room needs the passcode; joining needs only the link, QR code or 4 letters. Wrong tries at either are limited.
 - The passcode is the Cloudflare secret `PASSCODE`. The repo is public: never commit it. `npm run dev` uses a practice one.
 - Publishing: Cloudflare publishes `main`. Push a commit to `main` on its own first: pushing it to another branch at the same moment can leave `main` unbuilt. Preview builds of other branches fail if they add a Durable Object migration.
 - Test: `npm run dev`, then `npm test` in a second terminal. It needs Playwright and saves pictures in `screenshots/`. Look at them.

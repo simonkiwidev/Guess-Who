@@ -8,7 +8,7 @@ const WAITS = [300, 1000, 2000, 4000, 8000];
  * hello()          what to tell the room about this phone
  * onMessage(data)  the room's latest news
  * onOffline()      the line has dropped; it is already trying again
- * onEnd(reason)    given up: "locked", "no-room", "full" or "not-set-up"
+ * onEnd(reason)    given up: "no-room" or "full"
  */
 export function connect(code, { hello, onMessage, onOffline, onEnd }) {
   let ws = null, timer = null, lateTimer = null, tries = 0, stopped = false, busy = false;
@@ -40,7 +40,7 @@ export function connect(code, { hello, onMessage, onOffline, onEnd }) {
     try {
       await findRoom(code); // a socket cannot say why it was refused, so ask first
     } catch (e) {
-      if (["locked", "no-room", "not-set-up"].includes(e.message)) return end(e.message);
+      if (e.message === "no-room") return end(e.message);
       return dropped(null);
     } finally { busy = false; }
     if (stopped) return;

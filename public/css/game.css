@@ -143,7 +143,7 @@ dialog::backdrop { background: var(--shade); }
 .wrong:empty { display: none; }
 .wrong::before { content: "✕ "; }
 #invite-code { letter-spacing: .06em; }
-.qr { width: min(100%, 100dvh - 260px, 260px); border: 2px solid var(--navy-ink); }
+.qr { width: min(100%, 100dvh - 322px, 260px); border: 2px solid var(--navy-ink); }
 .qr svg { display: block; width: 100%; height: auto; }
 .row { display: flex; gap: 10px; width: 100%; }
 .print {

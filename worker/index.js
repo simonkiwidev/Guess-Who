@@ -8,6 +8,9 @@ const COOKIE = "__Host-guess-who";
 const YEAR = 60 * 60 * 24 * 365;
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels, so no accidental words
 const CODE_LENGTH = 4;
+// Wrong tries allowed from one address in 15 minutes.
+const PASSCODE_TRIES = 8;
+const ROOM_TRIES = 20;
 
 const reply = (status, body = {}, headers = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow, noarchive", ...headers } });
@@ -41,7 +44,7 @@ async function unlock(request, env) {
   const { passcode } = await request.json().catch(() => ({})) ?? {};
   if (typeof passcode !== "string" || passcode.length > 100) return reply(400, { error: "bad-request" });
   const right = same(await pass(passcode), await pass(env.PASSCODE));
-  const verdict = await env.DOORS.getByName(doorName(request)).knock(right);
+  const verdict = await env.DOORS.getByName(doorName(request)).knock(right, PASSCODE_TRIES);
   if (verdict === "locked") return reply(429, { error: "too-many" });
   if (verdict === "wrong") return reply(403, { error: "wrong-passcode" });
   return reply(200, { ok: true }, { "Set-Cookie": `${COOKIE}=${await pass(env.PASSCODE)}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Strict` });
@@ -66,19 +69,27 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request); // a missing file: plain 404
     const origin = request.headers.get("Origin");
     if (origin && origin !== url.origin) return reply(403, { error: "other-site" });
-    if (!tidy(env.PASSCODE)) return reply(503, { error: "not-set-up" });
 
-    if (url.pathname === "/api/unlock" && request.method === "POST") return unlock(request, env);
-    if (!(await isUnlocked(request, env))) return reply(401, { error: "locked" });
-    if (url.pathname === "/api/rooms" && request.method === "POST") return makeRoom(request, env, url);
+    // Starting a room needs the passcode.
+    if (request.method === "POST") {
+      if (!tidy(env.PASSCODE)) return reply(503, { error: "not-set-up" });
+      if (url.pathname === "/api/unlock") return unlock(request, env);
+      if (!(await isUnlocked(request, env))) return reply(401, { error: "locked" });
+      if (url.pathname === "/api/rooms") return makeRoom(request, env, url);
+      return reply(404, { error: "not-found" });
+    }
 
+    // Joining one only needs its 4 letters, so wrong guesses at those are counted.
     const [, code, socket] = url.pathname.match(/^\/api\/rooms\/([A-Z]{4})(\/socket)?$/) ?? [];
     if (!code) return reply(404, { error: "not-found" });
     const room = env.ROOMS.getByName(code);
+    const verdict = await env.DOORS.getByName(`room ${doorName(request)}`).knock(await room.exists(), ROOM_TRIES);
+    if (verdict === "locked") return reply(429, { error: "too-many" });
+    if (verdict === "wrong") return reply(404, { error: "no-room" });
     if (socket) {
       if (request.headers.get("Upgrade") !== "websocket") return reply(426, { error: "bad-request" });
       return room.fetch(request);
     }
-    return (await room.exists()) ? reply(200, { code }) : reply(404, { error: "no-room" });
+    return reply(200, { code });
   },
 };

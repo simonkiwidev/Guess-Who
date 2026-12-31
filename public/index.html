@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Guess Who</title>
   <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta property="og:title" content="Guess Who">
+  <meta property="og:description" content="Tap to play.">
+  <meta property="og:image" content="https://guess-who.kiwidev.workers.dev/icons/icon-512.png">
   <meta name="theme-color" content="#0c1e2a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -99,7 +102,7 @@
 
   <dialog class="stock" id="two" aria-labelledby="two-title">
     <h2 id="two-title">Link two phones</h2>
-    <p>One phone starts a room. The other scans its code or types it in.</p>
+    <p>Start a room, then send your friend the link. They need no passcode.</p>
     <button class="print solid" data-do="start-room" type="button">Start a room</button>
     <button class="print solid" data-do="join" type="button">Type a room code</button>
     <button class="print" data-do="close" type="button">Cancel</button>
@@ -119,7 +122,7 @@
   <dialog class="stock" id="door" aria-labelledby="door-title">
     <form id="door-form">
       <h2 id="door-title">Passcode</h2>
-      <label for="door-code">Needed once on this phone to link up</label>
+      <label for="door-code">Needed once on this phone to start rooms</label>
       <input id="door-code" name="passcode" type="password" maxlength="100" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="door-problem">
       <p class="wrong" id="door-problem" role="alert"></p>
       <button class="print solid" type="submit">Continue</button>
@@ -130,7 +133,8 @@
   <dialog class="stock" id="invite" aria-labelledby="invite-title">
     <h2 id="invite-title">Room <span id="invite-code"></span></h2>
     <div class="qr" id="invite-qr"></div>
-    <p>Scan this with the other phone's camera, or type the 4 letters into it.</p>
+    <p>Send a link, or let them scan this or type the 4 letters.</p>
+    <button class="print solid" id="invite-share" type="button">Send to a friend</button>
     <button class="print" data-do="close" type="button">Close</button>
   </dialog>
 

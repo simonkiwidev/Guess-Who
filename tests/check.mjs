@@ -208,6 +208,7 @@ async function startRoom(page) {
   await button(page, "Link two phones").tap(); await settle(page);
   await button(page, "Start a room").tap();
   await page.waitForSelector("#door[open]"); await settle(page);
+  await page.screenshot({ path: "screenshots/door.png" });
   await passDoor(page);
   await page.waitForSelector("#invite[open]"); await settle(page);
   return page.locator("#invite-code").textContent();
@@ -216,8 +217,6 @@ async function pair(w = 390, h = 844, options) {
   const a = await phone(w, h, options), code = await startRoom(a);
   const b = await phone(w, h, options);
   await b.goto(`${BASE}/?room=${code}`);
-  await b.waitForSelector("#door[open]"); await settle(b);
-  await passDoor(b);
   await heard(b, "they have 24 left"); await heard(a, "they have 24 left");
   for (const page of [a, b]) page.problems = page.problems.filter((p) => !p.includes("401")); // "passcode, please"
   return { a, b, code };
@@ -245,14 +244,10 @@ const linked = {
     await b.locator("#join-code").fill(code.toLowerCase());
     await b.screenshot({ path: "screenshots/join.png" });
     await button(b, "Join").tap();
-    await b.waitForSelector("#door[open]"); await settle(b);
-    await b.screenshot({ path: "screenshots/door.png" });
-    await passDoor(b);
     await heard(a, "they have 24 left");
     assert.ok(!(await a.locator("#invite").isVisible()));
     await fits(a, "linked 360x640");
     await a.screenshot({ path: "screenshots/linked-360x640.png" });
-    // Already unlocked: a wrong code gets a clear message, with no passcode asked.
     await b.locator("#menu-button").tap(); await settle(b);
     await b.screenshot({ path: "screenshots/menu-linked.png" });
   },
@@ -307,7 +302,7 @@ const linked = {
     assert.equal(await count(a), "21 left");
     // A third phone is turned away.
     const c = await phone(390, 664);
-    await c.goto(`${BASE}/?room=${code}`); await c.waitForSelector("#door[open]"); await settle(c); await passDoor(c);
+    await c.goto(`${BASE}/?room=${code}`);
     await c.locator("#notice-title").filter({ hasText: "Room full" }).waitFor();
     assert.ok(!(await line(c).isVisible()));
     // Leaving returns to the solo game and frees the seat.
@@ -324,7 +319,7 @@ const linked = {
     const a = await phone(390, 844); const frames = [];
     a.on("websocket", (ws) => ws.on("framereceived", (f) => frames.push(String(f.payload))));
     const code = await startRoom(a);
-    const b = await phone(390, 844); await b.goto(`${BASE}/?room=${code}`); await b.waitForSelector("#door[open]"); await settle(b); await passDoor(b);
+    const b = await phone(390, 844); await b.goto(`${BASE}/?room=${code}`);
     await heard(a, "they have 24 left"); await card(b, 0).tap(); await heard(a, "they have 23 left");
     const theirs = (await secretOf(b)).toLowerCase();
     assert.ok(frames.length > 1);
@@ -337,10 +332,28 @@ const linked = {
     await card(b, 4).tap(); await heard(a, "they have 23 left");
     await b.context().close(); await heard(a, "(phone away)");
     const c = await phone(390, 844);
-    await c.goto(`${BASE}/?room=${code}`); await c.waitForSelector("#door[open]"); await settle(c); await passDoor(c);
+    await c.goto(`${BASE}/?room=${code}`);
     await heard(c, "they have 24 left");
     assert.equal(await secretOf(c), secret); assert.equal(await count(c), "23 left");
     await a.context().close(); await c.context().close();
+  },
+  async "linked: sending the link, and a wrong room code"() {
+    const a = await phone(390, 844, { setup: () => { navigator.share = async (data) => { window.shared = data; }; } });
+    const code = await startRoom(a);
+    await button(a, "Send to a friend").tap();
+    assert.deepEqual(await a.evaluate(() => window.shared), { title: "Guess Who", text: `Join my Guess Who game. Room ${code}.`, url: `${BASE}/?room=${code}` });
+    assert.ok(await a.locator("#invite").isVisible(), "invite stays open");
+    const b = await phone(390, 844, { setup: () => { Object.defineProperty(navigator, "share", { value: undefined }); Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } } }); } });
+    await b.locator("#menu-button").tap(); await settle(b); await button(b, "Link two phones").tap(); await settle(b);
+    await button(b, "Type a room code").tap(); await settle(b);
+    await b.locator("#join-code").fill("AEIO"); await button(b, "Join").tap(); // vowels are never used
+    await b.locator("#join-problem").filter({ hasText: "There is no room AEIO" }).waitFor();
+    await b.locator("#join-code").fill(code); await button(b, "Join").tap();
+    await heard(b, "they have 24 left");
+    await b.locator("#menu-button").tap(); await settle(b); await button(b, "Show room code").tap(); await settle(b);
+    await b.locator("#invite-share").tap(); await button(b, "Link copied").waitFor();
+    assert.equal(await b.evaluate(() => window.copied), `${BASE}/?room=${code}`);
+    await a.context().close(); await b.context().close();
   },
   async "linked: works with storage blocked"() {
     const { a, b } = await pair(390, 844, { setup: () => Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }) });
@@ -355,7 +368,9 @@ const linked = {
     assert.equal(codes.filter((c) => c === 403).length, 8); assert.equal(codes.filter((c) => c === 429).length, 4);
     assert.equal(await knock(PASSCODE), 429);
     assert.equal((await fetch(`${BASE}/api/rooms`, { method: "POST", headers, body: "{}" })).status, 401);
-    assert.equal((await fetch(`${BASE}/api/rooms/BBBB`)).status, 401);
+    const look = () => fetch(`${BASE}/api/rooms/BBBB`, { headers }).then((r) => r.status);
+    const looks = await Promise.all(Array.from({ length: 25 }, look));
+    assert.equal(looks.filter((c) => c === 404).length, 20); assert.equal(looks.filter((c) => c === 429).length, 5);
     assert.equal((await fetch(`${BASE}/api/unlock`, { method: "POST", headers: { ...headers, Origin: "https://evil.example" }, body: "{}" })).status, 403);
   },
 };

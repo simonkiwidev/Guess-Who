@@ -11,6 +11,7 @@ const PROBLEMS = {
   offline: ["No connection", "Check this phone is online, then try again."],
   "not-set-up": ["Not ready yet", "The passcode has not been set in Cloudflare yet."],
   "no-room": ["Room closed", "That room is not open any more. Start a new one."],
+  "too-many": ["Too many tries", "Wait 15 minutes, then try the room code again."],
   full: ["Room full", "Two phones are already in that room."],
 };
 
@@ -44,7 +45,6 @@ export function createRooms({ packId, hello, onNews, onStarted, onOffline, onClo
       onOffline,
       onEnd: (reason) => {
         line = null;
-        if (reason === "locked") return pastDoor(async () => { await findRoom(code); enter(code, onFirst); });
         onClosed();
         explain(reason);
       },
@@ -85,13 +85,31 @@ export function createRooms({ packId, hello, onNews, onStarted, onOffline, onClo
     } catch (error) {
       if (error.message === "no-room") { problem.textContent = `There is no room ${code}. Check the letters.`; return; }
       close("join");
-      return error.message === "locked" ? join(code) : explain(error.message);
+      return explain(error.message);
     }
     if (isOpen("join")) { close("join"); enter(code); }
   });
 
-  function join(code) {
-    return pastDoor(async () => { await findRoom(code); enter(code); });
+  async function join(code) {
+    try { await findRoom(code); } catch (error) { return explain(error.message); }
+    enter(code);
+  }
+
+  const linkTo = (code) => `${location.origin}/?room=${code}`;
+
+  /** The phone's own share menu, or copying the link where there is none. */
+  async function share(code) {
+    const button = $("invite-share");
+    const url = linkTo(code);
+    try {
+      if (navigator.share) return await navigator.share({ title: "Guess Who", text: `Join my Guess Who game. Room ${code}.`, url });
+    } catch (error) {
+      if (error.name === "AbortError") return; // changed their mind
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      button.textContent = "Link copied";
+    } catch { button.textContent = "Send them the 4 letters"; }
   }
 
   return {
@@ -101,7 +119,8 @@ export function createRooms({ packId, hello, onNews, onStarted, onOffline, onClo
     askForCode() { joinCode.value = ""; $("join-problem").textContent = ""; open("join"); },
     send: (message) => line?.send(message) ?? false,
     leave() { line?.send({ type: "leave" }); line?.stop(); line = null; },
-    qr: (code) => qrPicture(`${location.origin}/?room=${code}`),
+    qr: (code) => qrPicture(linkTo(code)),
+    share,
     /** Reads ?room=ABCD from a scanned link, then tidies the address. */
     codeFromLink() {
       const code = new URLSearchParams(location.search).get("room")?.toUpperCase();
