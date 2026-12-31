@@ -1,6 +1,6 @@
 // Plays the game in a phone-sized browser. Start "npm run dev" first, then "npm test".
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -13,7 +13,7 @@ async function phone(width, height, options = {}) {
   const page = await context.newPage();
   page.problems = [];
   page.on("pageerror", (e) => page.problems.push(e.message));
-  page.on("console", (m) => m.type() === "error" && page.problems.push(m.text()));
+  page.on("console", (m) => m.type() === "error" && page.problems.push(`${m.text()} ${m.location().url}`));
   if (options.setup) await page.addInitScript(options.setup);
   await page.goto(BASE);
   await page.waitForSelector(".grid .card .name");
@@ -163,11 +163,11 @@ const tests = {
   },
   async "packs of 12 and 16 fit, straight from the data"() {
     let page;
+    const pack = JSON.parse(readFileSync(new URL("../public/packs/the-originals/pack.json", import.meta.url)));
     for (const size of [12, 16]) {
       const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
       page = await context.newPage(); page.problems = [];
       await page.route("**/pack.json", async (route) => {
-        const pack = await (await route.fetch()).json();
         await route.fulfill({ json: { ...pack, characters: pack.characters.slice(-size) } });
       });
       await page.goto(BASE); await page.waitForSelector(".grid .card .name");
